@@ -466,8 +466,8 @@ export function CitizenPanel() {
                   <div className="mt-2 rounded-md border border-amber-500/35 bg-amber-950/40 px-2.5 py-2 text-xs text-amber-100">
                     <div className="font-semibold">
                       {realRouteState.status === 'unavailable'
-                        ? 'Real Road Route Unavailable'
-                        : 'Road Routing Service Error'}
+                        ? 'Real Road Route Unavailable — Using Simulated Graph Fallback'
+                        : 'Road Routing Service Error — Using Simulated Graph Fallback'}
                     </div>
                     <p className="mt-0.5 text-[11px] text-amber-200">
                       {realRouteState.errorMessage}
@@ -564,8 +564,8 @@ export function CitizenPanel() {
                 <div className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-slate-300">
                   <Route className="h-3.5 w-3.5 text-emerald-400" />
                   <span>
-                    Local Risk Graph Backup ({routeResult.selectedRoute.edgePath.length} graph
-                    steps)
+                    Offline / Fallback Simulated Graph Route ({routeResult.selectedRoute.edgePath.length}{' '}
+                    segments)
                   </span>
                 </div>
                 <ol className="max-h-36 space-y-1.5 overflow-y-auto pr-1 text-xs">

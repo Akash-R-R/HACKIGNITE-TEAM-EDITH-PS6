@@ -173,7 +173,7 @@ const server = http.createServer(async (req, res) => {
 
     try {
       const upstream = await fetch(
-        `https://api.openrouteservice.org/v2/directions/${encodeURIComponent(profile)}/geojson`,
+        `https://api.heigit.org/openrouteservice/v2/directions/${encodeURIComponent(profile)}/geojson`,
         {
           method: 'POST',
           headers: {
@@ -192,7 +192,7 @@ const server = http.createServer(async (req, res) => {
         parsed = JSON.parse(text);
       } catch {
         return sendJson(res, 502, {
-          error: 'Upstream routing provider returned non-JSON output.',
+          error: `Upstream routing provider returned HTTP ${upstream.status} non-JSON output.`,
           code: 'UPSTREAM_INVALID',
         });
       }

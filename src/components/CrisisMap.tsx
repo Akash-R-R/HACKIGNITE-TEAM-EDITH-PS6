@@ -220,10 +220,11 @@ export function CrisisMap() {
           pickedHazardSnap?.matched &&
           pickedHazardSnap.affectedEdgeIds.includes(edge.id);
 
+        const hasRealRoute = realRouteState.status === 'success';
         let color = '#64748b';
-        let weight = 4;
+        let weight = hasRealRoute ? 2.5 : 4;
         let dashArray: string | undefined;
-        let opacity = 0.82;
+        let opacity = hasRealRoute ? 0.42 : 0.82;
 
         if (edge.isBlocked) {
           color = '#ef4444';
@@ -308,15 +309,15 @@ export function CrisisMap() {
       const active = routes[realRouteState.selectedRouteIndex] ?? routes[0];
       if (active && active.latLngs.length >= 2) {
         L.polyline(active.latLngs, {
-          color: '#06b6d4',
+          color: '#083344',
           weight: 10,
-          opacity: 0.35,
+          opacity: 0.78,
         }).addTo(groups.route);
 
         L.polyline(active.latLngs, {
           color: '#22d3ee',
-          weight: 5.5,
-          opacity: 0.98,
+          weight: 6,
+          opacity: 1,
         })
           .bindTooltip(
             `${active.label}: ${(active.distanceMeters / 1000).toFixed(2)} km (${Math.max(1, Math.round(active.durationSeconds / 60))} min)`,
@@ -664,16 +665,16 @@ export function CrisisMap() {
           <div className="mb-1 font-bold text-slate-300">Map Guide</div>
           <div className="grid grid-cols-2 gap-x-3 gap-y-1">
             <span className="flex items-center gap-1.5">
-              <span className="inline-block h-1 w-4 bg-cyan-400" /> Safest Route
+              <span className="inline-block h-1.5 w-4 bg-cyan-400" /> Real Road Route (OSM)
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="inline-block h-1 w-4 border-t-2 border-dashed border-sky-400" /> Fallback Graph Route
             </span>
             <span className="flex items-center gap-1.5">
               <span className="inline-block h-1 w-4 border-t-2 border-dashed border-rose-500" /> Blocked Road
             </span>
             <span className="flex items-center gap-1.5">
               <span className="inline-block h-1 w-4 bg-amber-500" /> Caution Road
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="inline-block h-2.5 w-2.5 rounded-full bg-emerald-500/40 ring-1 ring-emerald-400" /> Safe High Ground
             </span>
             <span className="flex items-center gap-1.5">
               <span className="inline-block h-2.5 w-2.5 rounded bg-emerald-600" /> Open Relief Centre
