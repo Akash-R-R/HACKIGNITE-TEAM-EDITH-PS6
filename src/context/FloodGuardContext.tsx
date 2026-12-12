@@ -28,6 +28,17 @@ import {
   RoutingServiceError,
   fetchRealRoadRoute,
 } from '../services/orsRoutingService';
+import { getSupabaseClient } from '../lib/supabaseClient';
+import {
+  fetchPrivateCentreNotes,
+  fetchSharedOperationalData,
+  insertPublicHazardReport,
+  updateHazardReviewInDb,
+  updateReliefCentreInDb,
+  upsertPrivateCentreNotes,
+  upsertRoadClosureInDb,
+} from '../services/supabaseDataService';
+import { useAuth } from './AuthContext';
 import type {
   AdminTab,
   CitizenTab,
@@ -44,6 +55,7 @@ import type {
   OfflineDirectoryCache,
   PersistedAppState,
   RealRouteState,
+  ReliefCentrePrivateNote,
   RouteResult,
   Shelter,
   UserRole,
@@ -105,6 +117,10 @@ interface FloodGuardContextValue {
   managerTab: ManagerTab;
   isLocatingUser: boolean;
   locationNotice: { isError: boolean; text: string } | null;
+  syncStatus: { mode: 'supabase' | 'local_fallback'; note: string | null };
+  privateCentreNote: ReliefCentrePrivateNote | null;
+  savePrivateCentreNote: (notes: string, headcount: number) => Promise<{ ok: boolean; error?: string }>;
+  clearSyncNote: () => void;
   enterWorkspace: (role: UserRole) => void;
   goHome: () => void;
   setCitizenTab: (tab: CitizenTab) => void;
@@ -140,7 +156,16 @@ interface FloodGuardContextValue {
 const FloodGuardContext = createContext<FloodGuardContextValue | null>(null);
 
 export function FloodGuardProvider({ children }: { children: ReactNode }) {
+  const { auth, routeView, navigateTo } = useAuth();
+  const supabase = getSupabaseClient();
+
   const [state, setState] = useState<PersistedAppState>(() => loadAppState());
+  const [syncStatus, setSyncStatus] = useState<{
+    mode: 'supabase' | 'local_fallback';
+    note: string | null;
+  }>({ mode: 'local_fallback', note: null });
+  const [privateCentreNote, setPrivateCentreNote] =
+    useState<ReliefCentrePrivateNote | null>(null);
   const [offlineCache, setOfflineCache] = useState<OfflineDirectoryCache>(() =>
     buildOfflineCacheSnapshot(loadAppState()),
   );
@@ -148,6 +173,7 @@ export function FloodGuardProvider({ children }: { children: ReactNode }) {
     typeof navigator !== 'undefined' ? navigator.onLine : true,
   );
   const [simulatedOffline, setSimulatedOffline] = useState<boolean>(false);
+  const isOfflineEffective = !isBrowserOnline || simulatedOffline;
   const [mapPickMode, setMapPickMode] = useState<MapPickMode>('none');
   const [realOriginCoords, setRealOriginCoords] = useState<Coordinates | null>(null);
   const [realRouteRetryNonce, setRealRouteRetryNonce] = useState<number>(0);
@@ -167,7 +193,6 @@ export function FloodGuardProvider({ children }: { children: ReactNode }) {
   const [pickedHazardCoords, setPickedHazardCoords] = useState<Coordinates | null>(null);
   const [isOfflineModalOpen, setIsOfflineModalOpen] = useState<boolean>(false);
   const [offlineModalSection, setOfflineModalSection] = useState<'shelters' | 'contacts'>('shelters');
-  const [isLandingPage, setIsLandingPage] = useState<boolean>(true);
   const [citizenTab, setCitizenTabState] = useState<CitizenTab>('route');
   const [adminTab, setAdminTabState] = useState<AdminTab>('overview');
   const [managerTab, setManagerTabState] = useState<ManagerTab>('overview');
@@ -252,7 +277,6 @@ export function FloodGuardProvider({ children }: { children: ReactNode }) {
 
   const setRole = useCallback(
     (role: UserRole) => {
-      setIsLandingPage(false);
       setMapPickMode('none');
       commitState((prev) => ({ ...prev, role }));
     },
@@ -261,22 +285,22 @@ export function FloodGuardProvider({ children }: { children: ReactNode }) {
 
   const enterWorkspace = useCallback(
     (role: UserRole) => {
-      setIsLandingPage(false);
       setMapPickMode('none');
       commitState((prev) => ({ ...prev, role }));
-      if (typeof window !== 'undefined') {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      }
+      if (role === 'admin') navigateTo('emergency_control');
+      else if (role === 'shelter_manager') navigateTo('relief_centre');
+      else navigateTo('public');
     },
-    [commitState],
+    [commitState, navigateTo],
   );
 
   const goHome = useCallback(() => {
-    setIsLandingPage(true);
     setMapPickMode('none');
-    if (typeof window !== 'undefined') {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
+    navigateTo('landing');
+  }, [navigateTo]);
+
+  const clearSyncNote = useCallback(() => {
+    setSyncStatus((prev) => ({ ...prev, note: null }));
   }, []);
 
   const setCitizenTab = useCallback((tab: CitizenTab) => {
@@ -437,9 +461,20 @@ export function FloodGuardProvider({ children }: { children: ReactNode }) {
       setPickedHazardCoords(null);
       setMapPickMode('none');
 
+      if (supabase && !isOfflineEffective) {
+        void insertPublicHazardReport(supabase, newHazard).then((res) => {
+          if (!res.ok && res.error) {
+            setSyncStatus((prev) => ({
+              ...prev,
+              note: `Saved locally; Supabase sync notice: ${res.error}`,
+            }));
+          }
+        });
+      }
+
       return { ok: true, hazard: newHazard, snap };
     },
-    [commitState, state.roadGraph],
+    [commitState, isOfflineEffective, state.roadGraph, supabase],
   );
 
   const reviewHazardReport = useCallback(
@@ -449,32 +484,75 @@ export function FloodGuardProvider({ children }: { children: ReactNode }) {
       reviewNotes?: string,
       confirmedSeverity?: HazardSeverity,
     ) => {
+      if (
+        auth.status !== 'authenticated' ||
+        auth.profile?.role !== 'emergency_control'
+      ) {
+        setSyncStatus((prev) => ({
+          ...prev,
+          note: 'Unauthorised: Only Emergency Control staff can confirm or reject hazard reports.',
+        }));
+        return;
+      }
+
+      const finalNotes =
+        reviewNotes?.trim() ||
+        (decision === 'verified'
+          ? 'Confirmed by Emergency Control Room; evacuation routes updated.'
+          : 'Marked as Not Confirmed; excluded from evacuation routes.');
+
       commitState((prev) => ({
         ...prev,
         hazards: prev.hazards.map((h) =>
           h.id === hazardId
             ? {
-              ...h,
-              status: decision,
-              severity: confirmedSeverity ?? h.severity,
-              reviewedAt: new Date().toISOString(),
-              reviewNotes:
-                reviewNotes?.trim() ||
-                (decision === 'verified'
-                  ? 'Confirmed by Emergency Control Room; evacuation routes updated.'
-                  : 'Marked as Not Confirmed; excluded from evacuation routes.'),
-            }
+                ...h,
+                status: decision,
+                severity: confirmedSeverity ?? h.severity,
+                reviewedAt: new Date().toISOString(),
+                reviewNotes: finalNotes,
+              }
             : h,
         ),
       }));
+
+      if (supabase && !isOfflineEffective) {
+        void updateHazardReviewInDb(
+          supabase,
+          hazardId,
+          decision,
+          finalNotes,
+          confirmedSeverity,
+        ).then((res) => {
+          if (!res.ok && res.error) {
+            setSyncStatus((prev) => ({
+              ...prev,
+              note: `Supabase update failed: ${res.error}`,
+            }));
+          }
+        });
+      }
     },
-    [commitState],
+    [auth.profile?.role, auth.status, commitState, isOfflineEffective, supabase],
   );
 
   const toggleManualEdgeBlock = useCallback(
     (edgeId: string) => {
+      if (
+        auth.status !== 'authenticated' ||
+        auth.profile?.role !== 'emergency_control'
+      ) {
+        setSyncStatus((prev) => ({
+          ...prev,
+          note: 'Unauthorised: Only Emergency Control staff can manage road closures.',
+        }));
+        return;
+      }
+
+      let nextClosed = false;
       commitState((prev) => {
         const exists = prev.manualBlockedEdgeIds.includes(edgeId);
+        nextClosed = !exists;
         return {
           ...prev,
           manualBlockedEdgeIds: exists
@@ -482,12 +560,60 @@ export function FloodGuardProvider({ children }: { children: ReactNode }) {
             : [...prev.manualBlockedEdgeIds, edgeId],
         };
       });
+
+      if (supabase && !isOfflineEffective) {
+        void upsertRoadClosureInDb(
+          supabase,
+          edgeId,
+          nextClosed,
+          nextClosed
+            ? 'Manual road closure by Emergency Control'
+            : 'Road reopened by Emergency Control',
+          auth.userId,
+        ).then((res) => {
+          if (!res.ok && res.error) {
+            setSyncStatus((prev) => ({
+              ...prev,
+              note: `Supabase road closure update failed: ${res.error}`,
+            }));
+          }
+        });
+      }
     },
-    [commitState],
+    [
+      auth.profile?.role,
+      auth.status,
+      auth.userId,
+      commitState,
+      isOfflineEffective,
+      supabase,
+    ],
   );
 
   const updateShelter = useCallback(
     (shelterId: string, patch: ShelterUpdatePatch) => {
+      if (
+        auth.status !== 'authenticated' ||
+        auth.profile?.role !== 'relief_staff'
+      ) {
+        setSyncStatus((prev) => ({
+          ...prev,
+          note: 'Unauthorised: Only Relief Centre Staff can update relief centre records.',
+        }));
+        return;
+      }
+
+      const assignedCentreId = auth.profile.assignedCentreId;
+      if (assignedCentreId && shelterId !== assignedCentreId) {
+        setSyncStatus((prev) => ({
+          ...prev,
+          note: `Unauthorised: You may only update your assigned relief centre (${assignedCentreId}).`,
+        }));
+        return;
+      }
+
+      let updatedShelterSnapshot: Shelter | null = null;
+
       commitState((prev) => ({
         ...prev,
         shelters: prev.shelters.map((shelter) => {
@@ -511,7 +637,7 @@ export function FloodGuardProvider({ children }: { children: ReactNode }) {
             }
           }
 
-          return {
+          const updated: Shelter = {
             ...shelter,
             ...patch,
             totalBeds: nextTotal,
@@ -524,10 +650,30 @@ export function FloodGuardProvider({ children }: { children: ReactNode }) {
             medicalKits: Math.max(0, patch.medicalKits ?? shelter.medicalKits),
             updatedAt: new Date().toISOString(),
           };
+          updatedShelterSnapshot = updated;
+          return updated;
         }),
       }));
+
+      if (supabase && !isOfflineEffective && updatedShelterSnapshot) {
+        void updateReliefCentreInDb(supabase, updatedShelterSnapshot).then((res) => {
+          if (!res.ok && res.error) {
+            setSyncStatus((prev) => ({
+              ...prev,
+              note: `Supabase relief centre update failed: ${res.error}`,
+            }));
+          }
+        });
+      }
     },
-    [commitState],
+    [
+      auth.profile?.assignedCentreId,
+      auth.profile?.role,
+      auth.status,
+      commitState,
+      isOfflineEffective,
+      supabase,
+    ],
   );
 
   const toggleLayer = useCallback((layer: keyof MapLayerVisibility) => {
@@ -574,8 +720,109 @@ export function FloodGuardProvider({ children }: { children: ReactNode }) {
     [state.hazards, state.manualBlockedEdgeIds, state.roadGraph],
   );
 
-  // Fetch hazard-aware OpenStreetMap road routing from backend proxy (Stages 3, 4, 5, 7)
-  const isOfflineEffective = !isBrowserOnline || simulatedOffline;
+  // Sync shared operational tables from Supabase when online (preserves LocalStorage offline fallback)
+  useEffect(() => {
+    if (!supabase || isOfflineEffective) return;
+    let active = true;
+
+    void fetchSharedOperationalData(supabase).then((res) => {
+      if (!active) return;
+      if (!res.available) {
+        setSyncStatus({ mode: 'local_fallback', note: null });
+        return;
+      }
+      setSyncStatus({ mode: 'supabase', note: null });
+      commitState((prev) => ({
+        ...prev,
+        ...(res.hazards && res.hazards.length > 0 ? { hazards: res.hazards } : {}),
+        ...(res.shelters && res.shelters.length > 0 ? { shelters: res.shelters } : {}),
+        ...(res.manualBlockedEdgeIds ? { manualBlockedEdgeIds: res.manualBlockedEdgeIds } : {}),
+      }));
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [auth.status, commitState, isOfflineEffective, supabase]);
+
+  // Lock Relief Staff to their assigned centre & load private shift notes (RLS-protected)
+  useEffect(() => {
+    if (
+      auth.status !== 'authenticated' ||
+      auth.profile?.role !== 'relief_staff' ||
+      !auth.profile.assignedCentreId
+    ) {
+      setPrivateCentreNote(null);
+      return;
+    }
+
+    const assignedId = auth.profile.assignedCentreId;
+    commitState((prev) =>
+      prev.activeShelterManagerId === assignedId
+        ? prev
+        : { ...prev, activeShelterManagerId: assignedId },
+    );
+
+    if (!supabase || isOfflineEffective) return;
+    let active = true;
+    void fetchPrivateCentreNotes(supabase, assignedId).then(({ note }) => {
+      if (active) setPrivateCentreNote(note);
+    });
+    return () => {
+      active = false;
+    };
+  }, [
+    auth.profile?.assignedCentreId,
+    auth.profile?.role,
+    auth.status,
+    commitState,
+    isOfflineEffective,
+    supabase,
+  ]);
+
+  const savePrivateCentreNote = useCallback(
+    async (notes: string, headcount: number): Promise<{ ok: boolean; error?: string }> => {
+      if (
+        auth.status !== 'authenticated' ||
+        auth.profile?.role !== 'relief_staff' ||
+        !auth.profile.assignedCentreId
+      ) {
+        return {
+          ok: false,
+          error: 'Unauthorised: Only assigned Relief Centre Staff can update private shift notes.',
+        };
+      }
+
+      const centreId = auth.profile.assignedCentreId;
+      const nextNote: ReliefCentrePrivateNote = {
+        centreId,
+        internalShiftNotes: notes,
+        staffHeadcount: Math.max(0, headcount),
+        updatedAt: new Date().toISOString(),
+      };
+      setPrivateCentreNote(nextNote);
+
+      if (!supabase || isOfflineEffective) {
+        return { ok: true };
+      }
+
+      return upsertPrivateCentreNotes(
+        supabase,
+        centreId,
+        notes,
+        headcount,
+        auth.userId,
+      );
+    },
+    [
+      auth.profile?.assignedCentreId,
+      auth.profile?.role,
+      auth.status,
+      auth.userId,
+      isOfflineEffective,
+      supabase,
+    ],
+  );
 
   useEffect(() => {
     const startNode = computedGraph.nodeMap[state.startNodeId];
@@ -784,8 +1031,21 @@ export function FloodGuardProvider({ children }: { children: ReactNode }) {
     setMapPickMode('none');
   }, []);
 
+  // Effective UI role is always derived from verified route + auth profile (never LocalStorage role)
+  const effectiveRole: UserRole =
+    routeView === 'emergency_control' && auth.profile?.role === 'emergency_control'
+      ? 'admin'
+      : routeView === 'relief_centre' && auth.profile?.role === 'relief_staff'
+        ? 'shelter_manager'
+        : 'citizen';
+
+  const effectiveState: PersistedAppState = useMemo(
+    () => ({ ...state, role: effectiveRole }),
+    [effectiveRole, state],
+  );
+
   const value: FloodGuardContextValue = {
-    state,
+    state: effectiveState,
     offlineCache,
     computedGraph,
     routeResult,
@@ -804,12 +1064,16 @@ export function FloodGuardProvider({ children }: { children: ReactNode }) {
     layerVisibility,
     isOfflineModalOpen,
     offlineModalSection,
-    isLandingPage,
+    isLandingPage: routeView === 'landing',
     citizenTab,
     adminTab,
     managerTab,
     isLocatingUser,
     locationNotice,
+    syncStatus,
+    privateCentreNote,
+    savePrivateCentreNote,
+    clearSyncNote,
     enterWorkspace,
     goHome,
     setCitizenTab,

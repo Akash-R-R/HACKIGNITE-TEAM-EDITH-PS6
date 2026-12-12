@@ -3,17 +3,20 @@ import {
   ArrowRight,
   Building2,
   Database,
+  LogOut,
   ShieldAlert,
   ShieldCheck,
   User,
+  UserCheck,
   Wifi,
   WifiOff,
 } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 import { useFloodGuard } from '../context/FloodGuardContext';
 
 export function LandingPage() {
+  const { auth, navigateTo, logout } = useAuth();
   const {
-    enterWorkspace,
     openOfflineDirectory,
     isBrowserOnline,
     simulatedOffline,
@@ -117,6 +120,23 @@ export function LandingPage() {
               <Database className="h-3.5 w-3.5 text-cyan-400" />
               <span>Emergency Directory</span>
             </button>
+
+            {auth.status === 'authenticated' && auth.profile && (
+              <div className="flex items-center gap-1.5 rounded-lg bg-slate-800/90 px-2.5 py-1 text-xs ring-1 ring-slate-700">
+                <UserCheck className="h-3.5 w-3.5 text-emerald-400" />
+                <span className="max-w-[140px] truncate text-slate-200">
+                  {auth.email ?? auth.profile.role}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => void logout()}
+                  className="ml-1 inline-flex items-center gap-1 rounded bg-rose-500/20 px-2 py-0.5 text-[11px] font-semibold text-rose-200 hover:bg-rose-500/30 transition"
+                >
+                  <LogOut className="h-3 w-3" />
+                  <span>Log Out</span>
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </header>
@@ -169,7 +189,15 @@ export function LandingPage() {
 
                 <button
                   type="button"
-                  onClick={() => enterWorkspace(ws.id)}
+                  onClick={() =>
+                    navigateTo(
+                      ws.id === 'citizen'
+                        ? 'public'
+                        : ws.id === 'admin'
+                          ? 'emergency_control'
+                          : 'relief_centre',
+                    )
+                  }
                   className={`mt-8 inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold shadow-md transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900 ${ws.buttonClass}`}
                 >
                   <span>{ws.buttonLabel}</span>

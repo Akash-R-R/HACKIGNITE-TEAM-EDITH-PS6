@@ -1,4 +1,5 @@
 export type * from './routing';
+export type * from './auth';
 
 export type UserRole = 'citizen' | 'admin' | 'shelter_manager';
 
