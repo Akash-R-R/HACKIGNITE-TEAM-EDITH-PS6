@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -14,6 +15,7 @@ import {
   findNearestNode,
   snapPointToRoadEdges,
 } from '../engine/graphEngine';
+import { buildHazardAvoidanceZones } from '../engine/hazardAvoidance';
 import {
   buildOfflineCacheSnapshot,
   loadAppState,
@@ -28,6 +30,7 @@ import type {
   ComputedRoadGraph,
   Coordinates,
   EdgeSnapResult,
+  HazardAvoidanceZone,
   HazardReport,
   HazardSeverity,
   HazardType,
@@ -75,9 +78,11 @@ interface FloodGuardContextValue {
   computedGraph: ComputedRoadGraph;
   routeResult: RouteResult;
   realRouteState: RealRouteState;
+  avoidanceZones: HazardAvoidanceZone[];
   realOriginCoords: Coordinates | null;
   selectRealRouteAlternative: (index: number) => void;
   retryRealRoute: () => void;
+  dismissRerouteNotice: () => void;
   isBrowserOnline: boolean;
   simulatedOffline: boolean;
   isOfflineEffective: boolean;
@@ -130,10 +135,15 @@ export function FloodGuardProvider({ children }: { children: ReactNode }) {
     status: 'idle',
     requestKey: null,
     response: null,
+    rejectedRoutes: [],
     selectedRouteIndex: 0,
+    avoidanceZones: [],
+    isHazardAware: false,
     errorMessage: null,
+    rerouteNotice: null,
     retryCount: 0,
   });
+  const lastAvoidanceKeyRef = useRef<string | null>(null);
   const [pickedHazardCoords, setPickedHazardCoords] = useState<Coordinates | null>(null);
   const [isOfflineModalOpen, setIsOfflineModalOpen] = useState<boolean>(false);
   const [offlineModalSection, setOfflineModalSection] = useState<'shelters' | 'contacts'>('shelters');
@@ -413,7 +423,22 @@ export function FloodGuardProvider({ children }: { children: ReactNode }) {
     setRealRouteRetryNonce((n) => n + 1);
   }, []);
 
-  // Fetch real OpenStreetMap road routing from backend proxy (Stage 1)
+  const dismissRerouteNotice = useCallback(() => {
+    setRealRouteState((prev) => ({ ...prev, rerouteNotice: null }));
+  }, []);
+
+  // Stage 2: Build GeoJSON avoidance zones from confirmed hazards & manual closures ONLY
+  const avoidanceBuild = useMemo(
+    () =>
+      buildHazardAvoidanceZones(
+        state.hazards,
+        state.manualBlockedEdgeIds,
+        state.roadGraph,
+      ),
+    [state.hazards, state.manualBlockedEdgeIds, state.roadGraph],
+  );
+
+  // Fetch hazard-aware OpenStreetMap road routing from backend proxy (Stages 3, 4, 5, 7)
   const isOfflineEffective = !isBrowserOnline || simulatedOffline;
 
   useEffect(() => {
@@ -441,15 +466,26 @@ export function FloodGuardProvider({ children }: { children: ReactNode }) {
       targetShelter = eligibleShelters[0];
     }
 
+    const hazardUpdateTriggered =
+      lastAvoidanceKeyRef.current !== null &&
+      lastAvoidanceKeyRef.current !== avoidanceBuild.avoidanceKey;
+    lastAvoidanceKeyRef.current = avoidanceBuild.avoidanceKey;
+
     if (!origin || !targetShelter) {
       setRealRouteState({
         status: 'unavailable',
         requestKey: null,
         response: null,
+        rejectedRoutes: [],
         selectedRouteIndex: 0,
+        avoidanceZones: avoidanceBuild.zones,
+        isHazardAware: false,
         errorMessage: !targetShelter
           ? 'No open relief centres currently have available beds.'
           : 'Select a valid starting location on the map.',
+        rerouteNotice: hazardUpdateTriggered
+          ? 'Road hazard status changed and routes were refreshed.'
+          : null,
         retryCount: realRouteRetryNonce,
       });
       return;
@@ -460,9 +496,15 @@ export function FloodGuardProvider({ children }: { children: ReactNode }) {
         ...prev,
         status: 'unavailable',
         response: null,
+        rejectedRoutes: [],
         selectedRouteIndex: 0,
+        avoidanceZones: avoidanceBuild.zones,
+        isHazardAware: false,
         errorMessage:
           'Offline mode active — OpenRouteService road routing requires internet. Using local risk graph.',
+        rerouteNotice: hazardUpdateTriggered
+          ? 'Confirmed hazard status updated in offline local risk graph.'
+          : prev.rerouteNotice,
       }));
       return;
     }
@@ -478,6 +520,7 @@ export function FloodGuardProvider({ children }: { children: ReactNode }) {
       targetShelter.id,
       destination.lat.toFixed(5),
       destination.lng.toFixed(5),
+      avoidanceBuild.avoidanceKey,
       realRouteRetryNonce,
     ].join(':');
 
@@ -487,56 +530,105 @@ export function FloodGuardProvider({ children }: { children: ReactNode }) {
       ...prev,
       status: 'loading',
       requestKey,
+      avoidanceZones: avoidanceBuild.zones,
       errorMessage: null,
+      rerouteNotice: hazardUpdateTriggered
+        ? 'Route recalculated automatically after a confirmed danger or road closure update.'
+        : prev.rerouteNotice,
       retryCount: realRouteRetryNonce,
     }));
 
-    fetchRealRoadRoute(
-      {
-        origin,
-        destination,
-        profile: 'driving-car',
-        requestAlternatives: true,
-      },
-      { signal: controller.signal },
-    )
-      .then((response) => {
-        if (controller.signal.aborted) return;
-        setRealRouteState({
-          status: 'success',
-          requestKey,
-          response,
-          selectedRouteIndex: 0,
-          errorMessage: null,
-          retryCount: realRouteRetryNonce,
-        });
-      })
-      .catch((err: unknown) => {
-        if (controller.signal.aborted) return;
-        if (err instanceof DOMException && err.name === 'AbortError') return;
-        if (err instanceof Error && err.name === 'AbortError') return;
+    // Debounce 250ms to coalesce rapid Control Room hazard/closure toggles
+    const timer = window.setTimeout(() => {
+      fetchRealRoadRoute(
+        {
+          origin,
+          destination,
+          profile: 'driving-car',
+          requestAlternatives: true,
+          avoidPolygons: avoidanceBuild.avoidPolygons,
+          avoidanceZones: avoidanceBuild.zones,
+        },
+        { signal: controller.signal },
+      )
+        .then((response) => {
+          if (controller.signal.aborted) return;
 
-        const isNoRoute =
-          err instanceof RoutingServiceError && err.code === 'NO_ROUTE';
-        const message =
-          err instanceof Error
-            ? err.message
-            : 'Unable to calculate real road route.';
+          const rejected = response.rejectedRoutes ?? [];
+          if (response.routes.length === 0) {
+            setRealRouteState((prev) => ({
+              status: 'no_verified_route',
+              requestKey,
+              response,
+              rejectedRoutes: rejected,
+              selectedRouteIndex: 0,
+              avoidanceZones: avoidanceBuild.zones,
+              isHazardAware: false,
+              errorMessage:
+                'All returned road routes intersect Confirmed Flood Zones. No Verified Route Available.',
+              rerouteNotice: prev.rerouteNotice,
+              retryCount: realRouteRetryNonce,
+            }));
+            return;
+          }
 
-        setRealRouteState({
-          status: isNoRoute ? 'unavailable' : 'error',
-          requestKey,
-          response: null,
-          selectedRouteIndex: 0,
-          errorMessage: message,
-          retryCount: realRouteRetryNonce,
+          setRealRouteState((prev) => ({
+            status: 'success',
+            requestKey,
+            response,
+            rejectedRoutes: rejected,
+            selectedRouteIndex: 0,
+            avoidanceZones: avoidanceBuild.zones,
+            isHazardAware: avoidanceBuild.zones.length > 0,
+            errorMessage: null,
+            rerouteNotice: prev.rerouteNotice,
+            retryCount: realRouteRetryNonce,
+          }));
+        })
+        .catch((err: unknown) => {
+          if (controller.signal.aborted) return;
+          if (err instanceof DOMException && err.name === 'AbortError') return;
+          if (err instanceof Error && err.name === 'AbortError') return;
+
+          const isNoRoute =
+            err instanceof RoutingServiceError && err.code === 'NO_ROUTE';
+          const hasActiveAvoidance = avoidanceBuild.zones.length > 0;
+          const message =
+            err instanceof Error
+              ? err.message
+              : 'Unable to calculate real road route.';
+
+          setRealRouteState((prev) => ({
+            status:
+              isNoRoute && hasActiveAvoidance
+                ? 'no_verified_route'
+                : isNoRoute
+                  ? 'unavailable'
+                  : 'error',
+            requestKey,
+            response: null,
+            rejectedRoutes: [],
+            selectedRouteIndex: 0,
+            avoidanceZones: avoidanceBuild.zones,
+            isHazardAware: false,
+            errorMessage:
+              isNoRoute && hasActiveAvoidance
+                ? 'No Verified Route Available — OpenRouteService could not find a route avoiding confirmed dangerous roads.'
+                : message,
+            rerouteNotice: prev.rerouteNotice,
+            retryCount: realRouteRetryNonce,
+          }));
         });
-      });
+    }, 250);
 
     return () => {
+      window.clearTimeout(timer);
       controller.abort();
     };
   }, [
+    avoidanceBuild.avoidPolygons,
+    avoidanceBuild.avoidanceKey,
+    avoidanceBuild.zones,
     computedGraph.nodeMap,
     isOfflineEffective,
     realOriginCoords,
@@ -562,9 +654,11 @@ export function FloodGuardProvider({ children }: { children: ReactNode }) {
     computedGraph,
     routeResult,
     realRouteState,
+    avoidanceZones: avoidanceBuild.zones,
     realOriginCoords,
     selectRealRouteAlternative,
     retryRealRoute,
+    dismissRerouteNotice,
     isBrowserOnline,
     simulatedOffline,
     isOfflineEffective,

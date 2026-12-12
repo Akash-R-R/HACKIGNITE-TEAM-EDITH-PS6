@@ -2,6 +2,7 @@ import type {
   AvoidanceGeometry,
   Coordinates,
   GeoJsonPosition,
+  HazardAvoidanceZone,
   OrsFeature,
   OrsGeoJsonResponse,
   RouteAlternative,
@@ -10,6 +11,10 @@ import type {
   RoutingRequest,
   RoutingResponse,
 } from '../types';
+import {
+  DEFAULT_ROUTE_TOLERANCE_METERS,
+  partitionValidatedRoutes,
+} from '../engine/routeValidator';
 
 export type RoutingErrorCode =
   | 'VALIDATION_ERROR'
@@ -37,6 +42,8 @@ export interface BuildRoutingRequestParams {
   profile?: RoutingProfile;
   requestAlternatives?: boolean;
   avoidPolygons?: AvoidanceGeometry | null;
+  avoidanceZones?: HazardAvoidanceZone[];
+  validationToleranceMeters?: number;
 }
 
 export interface FetchRealRoadRouteOptions {
@@ -71,6 +78,17 @@ function isValidGeoJsonPosition(pos: unknown): pos is GeoJsonPosition {
   );
 }
 
+function deriveAvoidPolygonsFromZones(
+  zones?: HazardAvoidanceZone[],
+): AvoidanceGeometry | null {
+  if (!zones || zones.length === 0) return null;
+  if (zones.length === 1) return zones[0].polygon;
+  return {
+    type: 'MultiPolygon',
+    coordinates: zones.map((z) => z.polygon.coordinates),
+  };
+}
+
 export function buildOrsRoutingRequest(
   params: BuildRoutingRequestParams,
 ): RoutingRequest {
@@ -100,9 +118,12 @@ export function buildOrsRoutingRequest(
     };
   }
 
-  if (params.avoidPolygons) {
+  const avoidPolygons =
+    params.avoidPolygons ?? deriveAvoidPolygonsFromZones(params.avoidanceZones);
+
+  if (avoidPolygons) {
     request.options = {
-      avoid_polygons: params.avoidPolygons,
+      avoid_polygons: avoidPolygons,
     };
   }
 
@@ -149,6 +170,7 @@ function parseStep(rawStep: unknown): RouteInstruction {
 function parseFeatureToAlternative(
   rawFeature: unknown,
   index: number,
+  avoidanceApplied: boolean,
 ): RouteAlternative {
   if (!rawFeature || typeof rawFeature !== 'object') {
     throw new RoutingServiceError('INVALID_RESPONSE', 'Route feature is not an object.');
@@ -216,7 +238,12 @@ function parseFeatureToAlternative(
   return {
     id: `ors-route-${index}`,
     index,
-    label: index === 0 ? 'Primary Road Route' : `Alternative Route ${index}`,
+    label:
+      index === 0
+        ? avoidanceApplied
+          ? 'Hazard-Aware Route'
+          : 'Primary Road Route'
+        : `Alternative Route ${index}`,
     geometry: {
       type: 'LineString',
       coordinates,
@@ -232,7 +259,13 @@ function parseFeatureToAlternative(
 
 export function parseOrsGeoJsonResponse(
   raw: unknown,
-  meta: { origin: Coordinates; destination: Coordinates; profile: RoutingProfile },
+  meta: {
+    origin: Coordinates;
+    destination: Coordinates;
+    profile: RoutingProfile;
+    avoidanceZones?: HazardAvoidanceZone[];
+    validationToleranceMeters?: number;
+  },
 ): RoutingResponse {
   if (!raw || typeof raw !== 'object') {
     throw new RoutingServiceError(
@@ -271,14 +304,39 @@ export function parseOrsGeoJsonResponse(
     );
   }
 
-  const routes = obj.features.map((f, idx) => parseFeatureToAlternative(f, idx));
+  const zones = meta.avoidanceZones ?? [];
+  const avoidanceApplied = zones.length > 0;
+
+  const parsedRoutes = obj.features.map((f, idx) =>
+    parseFeatureToAlternative(f, idx, avoidanceApplied),
+  );
+
+  const { validRoutes, rejectedRoutes } = partitionValidatedRoutes(
+    parsedRoutes,
+    zones,
+    meta.validationToleranceMeters ?? DEFAULT_ROUTE_TOLERANCE_METERS,
+  );
+
+  // Re-label valid routes cleanly so primary valid route is #0 and alternatives are 1..N
+  const labeledValidRoutes = validRoutes.map((r, idx) => ({
+    ...r,
+    index: idx,
+    label:
+      idx === 0
+        ? avoidanceApplied
+          ? 'Hazard-Aware Route'
+          : 'Primary Road Route'
+        : `Alternative Route ${idx}`,
+  }));
 
   return {
     provider: 'openrouteservice',
     profile: meta.profile,
     origin: meta.origin,
     destination: meta.destination,
-    routes,
+    routes: labeledValidRoutes,
+    rejectedRoutes,
+    avoidanceApplied,
     attribution:
       obj.metadata?.attribution ?? 'openrouteservice.org | OpenStreetMap contributors',
     fetchedAt: new Date().toISOString(),
@@ -384,7 +442,7 @@ export async function fetchRealRoadRoute(
   }
 
   // ORS may reject alternative_routes when avoid_polygons or short distance prevents alternatives.
-  // Retry once without alternative_routes so a valid single route can still be returned.
+  // Retry once without alternative_routes while PRESERVING options.avoid_polygons!
   if (!response.ok && requestBody.alternative_routes) {
     const firstError = extractErrorPayload(json, response.status);
     if (
@@ -416,5 +474,7 @@ export async function fetchRealRoadRoute(
     origin: params.origin,
     destination: params.destination,
     profile,
+    avoidanceZones: params.avoidanceZones,
+    validationToleranceMeters: params.validationToleranceMeters,
   });
 }

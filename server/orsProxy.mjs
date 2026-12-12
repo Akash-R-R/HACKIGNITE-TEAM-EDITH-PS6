@@ -95,6 +95,22 @@ function validateDirectionsPayload(body) {
     ) {
       return 'options.avoid_polygons must be a valid GeoJSON Polygon or MultiPolygon.';
     }
+
+    const polygons =
+      geom.type === 'Polygon' ? [geom.coordinates] : geom.coordinates;
+    if (polygons.length === 0 || polygons.length > 25) {
+      return 'options.avoid_polygons must contain between 1 and 25 polygons.';
+    }
+    for (const poly of polygons) {
+      if (!Array.isArray(poly) || poly.length === 0 || !Array.isArray(poly[0]) || poly[0].length < 4) {
+        return 'Each avoid_polygons ring must have at least 4 [lng, lat] coordinates.';
+      }
+      for (const pos of poly[0]) {
+        if (!isValidPosition(pos)) {
+          return 'avoid_polygons contains invalid [lng, lat] coordinates.';
+        }
+      }
+    }
   }
 
   return null;

@@ -44,6 +44,7 @@ export function CrisisMap() {
     computedGraph,
     routeResult,
     realRouteState,
+    avoidanceZones,
     realOriginCoords,
     selectRealRouteAlternative,
     isOfflineEffective,
@@ -287,7 +288,43 @@ export function CrisisMap() {
       }
     }
 
-    // 3. Active Route Polylines (Real OSM Road Geometry + Alternatives, or Local Dijkstra fallback)
+    // 2b. Confirmed Flood / Hazard Avoidance Zones (Red Polygons)
+    if (layerVisibility.verifiedHazards) {
+      for (const zone of avoidanceZones) {
+        const ring = zone.polygon.coordinates[0];
+        if (!ring || ring.length < 4) continue;
+        const latLngPoly: L.LatLngExpression[] = ring.map(([lng, lat]) => [lat, lng]);
+        L.polygon(latLngPoly, {
+          color: '#ef4444',
+          weight: 2,
+          dashArray: '4 4',
+          fillColor: '#dc2626',
+          fillOpacity: 0.24,
+        })
+          .bindTooltip(
+            `Confirmed Flood Zone: ${zone.label} (${zone.radiusMeters}m avoidance zone)`,
+          )
+          .addTo(groups.hazards);
+      }
+    }
+
+    // 3. Active Route Polylines (Hazard-Aware OSM Road Geometry, Rejected Warning, or Local Dijkstra Fallback)
+    if (realRouteState.rejectedRoutes.length > 0) {
+      for (const blocked of realRouteState.rejectedRoutes) {
+        if (blocked.latLngs.length < 2) continue;
+        L.polyline(blocked.latLngs, {
+          color: '#f43f5e',
+          weight: 3.5,
+          dashArray: '4 8',
+          opacity: 0.65,
+        })
+          .bindTooltip(
+            `Route Blocked by Confirmed Hazard (${blocked.validation?.intersectedZoneLabels.join(', ') ?? 'Flood Zone'}) — Do Not Use`,
+          )
+          .addTo(groups.route);
+      }
+    }
+
     if (realRouteState.status === 'success' && realRouteState.response) {
       const routes = realRouteState.response.routes;
       // Draw unselected alternatives first so active route sits on top
@@ -297,10 +334,10 @@ export function CrisisMap() {
           color: '#818cf8',
           weight: 4,
           dashArray: '6 6',
-          opacity: 0.72,
+          opacity: 0.78,
         });
         altLine.bindTooltip(
-          `${alt.label} (${(alt.distanceMeters / 1000).toFixed(2)} km, ${Math.max(1, Math.round(alt.durationSeconds / 60))} min) — click to switch`,
+          `Alternative Route: ${alt.label} (${(alt.distanceMeters / 1000).toFixed(2)} km, ${Math.max(1, Math.round(alt.durationSeconds / 60))} min) — click to switch`,
         );
         altLine.on('click', () => selectRealRouteAlternative(idx));
         altLine.addTo(groups.route);
@@ -320,7 +357,7 @@ export function CrisisMap() {
           opacity: 1,
         })
           .bindTooltip(
-            `${active.label}: ${(active.distanceMeters / 1000).toFixed(2)} km (${Math.max(1, Math.round(active.durationSeconds / 60))} min)`,
+            `${realRouteState.isHazardAware ? 'Hazard-Aware Route' : active.label}: ${(active.distanceMeters / 1000).toFixed(2)} km (${Math.max(1, Math.round(active.durationSeconds / 60))} min)`,
           )
           .addTo(groups.route);
 
@@ -334,7 +371,10 @@ export function CrisisMap() {
           });
         }
       }
-    } else if (routeResult.status === 'route_found') {
+    } else if (
+      realRouteState.status !== 'no_verified_route' &&
+      routeResult.status === 'route_found'
+    ) {
       const latlngs: L.LatLngExpression[] = [];
       for (const nodeId of routeResult.selectedRoute.nodePath) {
         const node = computedGraph.nodeMap[nodeId];
@@ -513,6 +553,7 @@ export function CrisisMap() {
         .addTo(groups.markers);
     }
   }, [
+    avoidanceZones,
     computedGraph,
     layerVisibility,
     pickedHazardCoords,
@@ -665,16 +706,16 @@ export function CrisisMap() {
           <div className="mb-1 font-bold text-slate-300">Map Guide</div>
           <div className="grid grid-cols-2 gap-x-3 gap-y-1">
             <span className="flex items-center gap-1.5">
-              <span className="inline-block h-1.5 w-4 bg-cyan-400" /> Real Road Route (OSM)
+              <span className="inline-block h-1.5 w-4 bg-cyan-400" /> Hazard-Aware Route
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="inline-block h-1 w-4 border-t-2 border-dashed border-sky-400" /> Fallback Graph Route
+              <span className="inline-block h-1 w-4 border-t-2 border-dashed border-indigo-400" /> Alternative Route
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="inline-block h-1 w-4 border-t-2 border-dashed border-rose-500" /> Blocked Road
+              <span className="inline-block h-2.5 w-2.5 rounded-sm bg-rose-600/40 ring-1 ring-rose-500" /> Confirmed Flood Zone
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="inline-block h-1 w-4 bg-amber-500" /> Caution Road
+              <span className="inline-block h-1 w-4 border-t-2 border-dashed border-rose-500" /> Route Blocked / Hazard
             </span>
             <span className="flex items-center gap-1.5">
               <span className="inline-block h-2.5 w-2.5 rounded bg-emerald-600" /> Open Relief Centre

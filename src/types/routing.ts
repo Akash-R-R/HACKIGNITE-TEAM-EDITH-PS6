@@ -1,4 +1,4 @@
-import type { Coordinates } from './index';
+import type { Coordinates, HazardSeverity } from './index';
 
 export type RoutingProfile =
   | 'driving-car'
@@ -20,6 +20,24 @@ export interface GeoJsonMultiPolygon {
 }
 
 export type AvoidanceGeometry = GeoJsonPolygon | GeoJsonMultiPolygon;
+
+export interface HazardAvoidanceZone {
+  id: string;
+  sourceType: 'hazard' | 'manual_closure';
+  sourceId: string;
+  label: string;
+  severity: HazardSeverity;
+  center: Coordinates;
+  radiusMeters: number;
+  polygon: GeoJsonPolygon;
+  affectedEdgeIds: string[];
+}
+
+export interface HazardAvoidanceBuildResult {
+  zones: HazardAvoidanceZone[];
+  avoidPolygons: AvoidanceGeometry | null;
+  avoidanceKey: string;
+}
 
 export interface RoutingRequest {
   profile: RoutingProfile;
@@ -91,6 +109,13 @@ export interface OrsGeoJsonResponse {
   };
 }
 
+export interface RouteValidationResult {
+  isValid: boolean;
+  intersectedZoneIds: string[];
+  intersectedZoneLabels: string[];
+  minDistanceMeters: number | null;
+}
+
 export interface RouteAlternative {
   id: string;
   index: number;
@@ -103,6 +128,7 @@ export interface RouteAlternative {
   instructions: RouteInstruction[];
   roadNames: string[];
   bbox?: number[];
+  validation?: RouteValidationResult;
 }
 
 export interface RoutingResponse {
@@ -111,15 +137,27 @@ export interface RoutingResponse {
   origin: Coordinates;
   destination: Coordinates;
   routes: RouteAlternative[];
+  rejectedRoutes?: RouteAlternative[];
+  avoidanceApplied: boolean;
   attribution: string;
   fetchedAt: string;
 }
 
 export interface RealRouteState {
-  status: 'idle' | 'loading' | 'success' | 'unavailable' | 'error';
+  status:
+    | 'idle'
+    | 'loading'
+    | 'success'
+    | 'no_verified_route'
+    | 'unavailable'
+    | 'error';
   requestKey: string | null;
   response: RoutingResponse | null;
+  rejectedRoutes: RouteAlternative[];
   selectedRouteIndex: number;
+  avoidanceZones: HazardAvoidanceZone[];
+  isHazardAware: boolean;
   errorMessage: string | null;
+  rerouteNotice: string | null;
   retryCount: number;
 }

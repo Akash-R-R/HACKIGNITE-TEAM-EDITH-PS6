@@ -44,6 +44,7 @@ export function CitizenPanel() {
     realOriginCoords,
     selectRealRouteAlternative,
     retryRealRoute,
+    dismissRerouteNotice,
     mapPickMode,
     pickedHazardCoords,
     pickedHazardSnap,
@@ -429,15 +430,25 @@ export function CitizenPanel() {
                 through deep or fast-moving floodwater.
               </div>
 
-              {/* Real OpenStreetMap Road Navigation (OpenRouteService) */}
+              {/* Hazard-Aware OpenStreetMap Road Navigation (OpenRouteService) */}
               <div className="mt-3 rounded-lg border border-cyan-500/35 bg-slate-950/90 p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 text-xs font-bold text-cyan-300">
+                  <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold text-cyan-300">
                     <Route className="h-4 w-4" />
-                    <span>Real Road Driving Directions (OpenStreetMap)</span>
+                    <span>
+                      {realRouteState.isHazardAware
+                        ? 'Hazard-Aware Route (OpenStreetMap)'
+                        : 'Live Road Route (OpenStreetMap)'}
+                    </span>
+                    {realRouteState.status === 'success' && realRouteState.isHazardAware && (
+                      <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
+                        Avoids {realRouteState.avoidanceZones.length} Confirmed Flood Zone(s)
+                      </span>
+                    )}
                   </div>
                   {(realRouteState.status === 'error' ||
-                    realRouteState.status === 'unavailable') && (
+                    realRouteState.status === 'unavailable' ||
+                    realRouteState.status === 'no_verified_route') && (
                     <button
                       type="button"
                       onClick={retryRealRoute}
@@ -454,10 +465,53 @@ export function CitizenPanel() {
                   <strong className="text-slate-200">{routeResult.selectedRoute.shelterName}</strong>
                 </div>
 
+                {realRouteState.rerouteNotice && (
+                  <div className="mt-2 flex items-center justify-between gap-2 rounded-md border border-cyan-500/40 bg-cyan-950/60 px-2.5 py-1.5 text-[11px] text-cyan-100">
+                    <span>{realRouteState.rerouteNotice}</span>
+                    <button
+                      type="button"
+                      onClick={dismissRerouteNotice}
+                      className="shrink-0 font-bold text-cyan-300 hover:text-white"
+                    >
+                      OK
+                    </button>
+                  </div>
+                )}
+
+                {realRouteState.rejectedRoutes.length > 0 && (
+                  <div className="mt-2 flex items-start gap-2 rounded-md border border-rose-500/40 bg-rose-950/45 px-2.5 py-2 text-[11px] text-rose-100">
+                    <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-400" />
+                    <span>
+                      <strong>Route Blocked by Confirmed Hazard:</strong>{' '}
+                      {realRouteState.rejectedRoutes.length} direct road option(s) excluded
+                      because they pass through Confirmed Flood Zone(s) (
+                      {Array.from(
+                        new Set(
+                          realRouteState.rejectedRoutes.flatMap(
+                            (r) => r.validation?.intersectedZoneLabels ?? [],
+                          ),
+                        ),
+                      ).join(', ')}
+                      ).
+                    </span>
+                  </div>
+                )}
+
                 {realRouteState.status === 'loading' && (
                   <div className="mt-2.5 flex items-center gap-2 text-xs text-cyan-200">
                     <Loader2 className="h-4 w-4 animate-spin" />
-                    <span>Calculating actual OpenStreetMap road route...</span>
+                    <span>Calculating hazard-aware OpenStreetMap road route...</span>
+                  </div>
+                )}
+
+                {realRouteState.status === 'no_verified_route' && (
+                  <div className="mt-2 rounded-md border border-rose-500/50 bg-rose-950/55 px-3 py-2.5 text-xs text-rose-100">
+                    <div className="font-bold uppercase tracking-wide text-rose-300">
+                      No Verified Route Available
+                    </div>
+                    <p className="mt-1 text-[11px] text-rose-200">
+                      {realRouteState.errorMessage}
+                    </p>
                   </div>
                 )}
 
@@ -466,8 +520,8 @@ export function CitizenPanel() {
                   <div className="mt-2 rounded-md border border-amber-500/35 bg-amber-950/40 px-2.5 py-2 text-xs text-amber-100">
                     <div className="font-semibold">
                       {realRouteState.status === 'unavailable'
-                        ? 'Real Road Route Unavailable — Using Simulated Graph Fallback'
-                        : 'Road Routing Service Error — Using Simulated Graph Fallback'}
+                        ? 'Real Road Route Unavailable — Using Offline Graph Fallback'
+                        : 'Road Routing Service Error — Using Offline Graph Fallback'}
                     </div>
                     <p className="mt-0.5 text-[11px] text-amber-200">
                       {realRouteState.errorMessage}
@@ -511,7 +565,7 @@ export function CitizenPanel() {
                       {realRouteState.response.routes.length > 1 && (
                         <div>
                           <div className="mb-1 text-[11px] font-semibold text-slate-300">
-                            Alternative Road Routes
+                            Alternative Route Choices
                           </div>
                           <div className="flex flex-wrap gap-1.5">
                             {realRouteState.response.routes.map((alt, idx) => {
@@ -527,7 +581,12 @@ export function CitizenPanel() {
                                       : 'bg-slate-900 text-slate-300 ring-slate-700 hover:bg-slate-800'
                                   }`}
                                 >
-                                  {alt.label} ({(alt.distanceMeters / 1000).toFixed(1)} km,{' '}
+                                  {idx === 0 && realRouteState.isHazardAware
+                                    ? 'Hazard-Aware Route'
+                                    : idx === 0
+                                      ? 'Primary Route'
+                                      : `Alternative Route ${idx}`}{' '}
+                                  ({(alt.distanceMeters / 1000).toFixed(1)} km,{' '}
                                   {Math.max(1, Math.round(alt.durationSeconds / 60))}m)
                                 </button>
                               );
@@ -560,42 +619,44 @@ export function CitizenPanel() {
               </div>
 
               {/* Local Risk Graph Analysis (Offline Dijkstra Backup) */}
-              <div className="mt-3">
-                <div className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-slate-300">
-                  <Route className="h-3.5 w-3.5 text-emerald-400" />
-                  <span>
-                    Offline / Fallback Simulated Graph Route ({routeResult.selectedRoute.edgePath.length}{' '}
-                    segments)
-                  </span>
-                </div>
-                <ol className="max-h-36 space-y-1.5 overflow-y-auto pr-1 text-xs">
-                  {routeResult.selectedRoute.steps.map((step, idx) => (
-                    <li
-                      key={`${step.nodeId}-${idx}`}
-                      className="rounded-lg bg-slate-950/80 px-3 py-1.5 text-slate-200"
-                    >
-                      {idx === 0 ? (
-                        <span>
-                          <strong className="text-cyan-300">Start at:</strong> {step.nodeName}
-                        </span>
-                      ) : (
-                        <div>
+              {realRouteState.status !== 'no_verified_route' && (
+                <div className="mt-3">
+                  <div className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-slate-300">
+                    <Route className="h-3.5 w-3.5 text-emerald-400" />
+                    <span>
+                      Offline / Fallback Simulated Graph Route (
+                      {routeResult.selectedRoute.edgePath.length} segments)
+                    </span>
+                  </div>
+                  <ol className="max-h-36 space-y-1.5 overflow-y-auto pr-1 text-xs">
+                    {routeResult.selectedRoute.steps.map((step, idx) => (
+                      <li
+                        key={`${step.nodeId}-${idx}`}
+                        className="rounded-lg bg-slate-950/80 px-3 py-1.5 text-slate-200"
+                      >
+                        {idx === 0 ? (
                           <span>
-                            Follow <strong className="text-white">{step.edgeName}</strong> (
-                            {step.segmentDistanceMeters}m) &rarr;{' '}
-                            <span className="text-cyan-200">{step.nodeName}</span>
+                            <strong className="text-cyan-300">Start at:</strong> {step.nodeName}
                           </span>
-                          {step.hazardWarning && (
-                            <div className="text-xs text-amber-300">
-                              Caution: water/danger reported on this road
-                            </div>
-                          )}
-                        </div>
-                      )}
-                    </li>
-                  ))}
-                </ol>
-              </div>
+                        ) : (
+                          <div>
+                            <span>
+                              Follow <strong className="text-white">{step.edgeName}</strong> (
+                              {step.segmentDistanceMeters}m) &rarr;{' '}
+                              <span className="text-cyan-200">{step.nodeName}</span>
+                            </span>
+                            {step.hazardWarning && (
+                              <div className="text-xs text-amber-300">
+                                Caution: water/danger reported on this road
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              )}
             </div>
 
             {/* Other Available Relief Centres */}
@@ -634,9 +695,12 @@ export function CitizenPanel() {
           <div className="mt-4 rounded-xl border border-rose-500/45 bg-rose-950/45 p-4 text-sm text-rose-100">
             <div className="flex items-center gap-2 font-bold text-rose-300">
               <AlertCircle className="h-5 w-5" />
-              <span>No Safe Road Route Found</span>
+              <span>No Verified Route Available</span>
             </div>
-            <p className="mt-1.5 text-xs sm:text-sm text-rose-200">{routeResult.reason}</p>
+            <div className="mt-1 text-xs font-semibold text-rose-200">
+              No available offline graph route.
+            </div>
+            <p className="mt-1 text-xs sm:text-sm text-rose-200">{routeResult.reason}</p>
             <button
               type="button"
               onClick={() => openOfflineDirectory('contacts')}
