@@ -20,6 +20,10 @@ import {
   resetDemoData,
   saveAppState,
 } from '../storage/localStore';
+import {
+  RoutingServiceError,
+  fetchRealRoadRoute,
+} from '../services/orsRoutingService';
 import type {
   ComputedRoadGraph,
   Coordinates,
@@ -31,6 +35,7 @@ import type {
   MapPickMode,
   OfflineDirectoryCache,
   PersistedAppState,
+  RealRouteState,
   RouteResult,
   Shelter,
   UserRole,
@@ -69,6 +74,10 @@ interface FloodGuardContextValue {
   offlineCache: OfflineDirectoryCache;
   computedGraph: ComputedRoadGraph;
   routeResult: RouteResult;
+  realRouteState: RealRouteState;
+  realOriginCoords: Coordinates | null;
+  selectRealRouteAlternative: (index: number) => void;
+  retryRealRoute: () => void;
   isBrowserOnline: boolean;
   simulatedOffline: boolean;
   isOfflineEffective: boolean;
@@ -115,6 +124,16 @@ export function FloodGuardProvider({ children }: { children: ReactNode }) {
   );
   const [simulatedOffline, setSimulatedOffline] = useState<boolean>(false);
   const [mapPickMode, setMapPickMode] = useState<MapPickMode>('none');
+  const [realOriginCoords, setRealOriginCoords] = useState<Coordinates | null>(null);
+  const [realRouteRetryNonce, setRealRouteRetryNonce] = useState<number>(0);
+  const [realRouteState, setRealRouteState] = useState<RealRouteState>({
+    status: 'idle',
+    requestKey: null,
+    response: null,
+    selectedRouteIndex: 0,
+    errorMessage: null,
+    retryCount: 0,
+  });
   const [pickedHazardCoords, setPickedHazardCoords] = useState<Coordinates | null>(null);
   const [isOfflineModalOpen, setIsOfflineModalOpen] = useState<boolean>(false);
   const [offlineModalSection, setOfflineModalSection] = useState<'shelters' | 'contacts'>('shelters');
@@ -202,6 +221,7 @@ export function FloodGuardProvider({ children }: { children: ReactNode }) {
 
   const setStartNodeId = useCallback(
     (startNodeId: string) => {
+      setRealOriginCoords(null);
       commitState((prev) => ({ ...prev, startNodeId }));
     },
     [commitState],
@@ -209,6 +229,7 @@ export function FloodGuardProvider({ children }: { children: ReactNode }) {
 
   const setStartFromCoordinates = useCallback(
     (coords: Coordinates) => {
+      setRealOriginCoords(coords);
       const match = findNearestNode(coords, state.roadGraph.nodes);
       if (!match) return null;
       commitState((prev) => ({ ...prev, startNodeId: match.node.id }));
@@ -379,11 +400,159 @@ export function FloodGuardProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const selectRealRouteAlternative = useCallback((index: number) => {
+    setRealRouteState((prev) => {
+      if (!prev.response || index < 0 || index >= prev.response.routes.length) {
+        return prev;
+      }
+      return { ...prev, selectedRouteIndex: index };
+    });
+  }, []);
+
+  const retryRealRoute = useCallback(() => {
+    setRealRouteRetryNonce((n) => n + 1);
+  }, []);
+
+  // Fetch real OpenStreetMap road routing from backend proxy (Stage 1)
+  const isOfflineEffective = !isBrowserOnline || simulatedOffline;
+
+  useEffect(() => {
+    const startNode = computedGraph.nodeMap[state.startNodeId];
+    const origin: Coordinates | null =
+      realOriginCoords ??
+      (startNode ? { lat: startNode.lat, lng: startNode.lng } : null);
+
+    const eligibleShelters = state.shelters.filter(
+      (s) => s.status === 'open' && s.totalBeds - s.occupiedBeds > 0,
+    );
+
+    let targetShelter: Shelter | undefined;
+    if (routeResult.status === 'route_found') {
+      targetShelter = eligibleShelters.find(
+        (s) => s.id === routeResult.selectedRoute.shelterId,
+      );
+    }
+    if (!targetShelter && state.preferredShelterId) {
+      targetShelter = eligibleShelters.find(
+        (s) => s.id === state.preferredShelterId,
+      );
+    }
+    if (!targetShelter) {
+      targetShelter = eligibleShelters[0];
+    }
+
+    if (!origin || !targetShelter) {
+      setRealRouteState({
+        status: 'unavailable',
+        requestKey: null,
+        response: null,
+        selectedRouteIndex: 0,
+        errorMessage: !targetShelter
+          ? 'No open relief centres currently have available beds.'
+          : 'Select a valid starting location on the map.',
+        retryCount: realRouteRetryNonce,
+      });
+      return;
+    }
+
+    if (isOfflineEffective) {
+      setRealRouteState((prev) => ({
+        ...prev,
+        status: 'unavailable',
+        response: null,
+        selectedRouteIndex: 0,
+        errorMessage:
+          'Offline mode active — OpenRouteService road routing requires internet. Using local risk graph.',
+      }));
+      return;
+    }
+
+    const destination: Coordinates = {
+      lat: targetShelter.lat,
+      lng: targetShelter.lng,
+    };
+
+    const requestKey = [
+      origin.lat.toFixed(5),
+      origin.lng.toFixed(5),
+      targetShelter.id,
+      destination.lat.toFixed(5),
+      destination.lng.toFixed(5),
+      realRouteRetryNonce,
+    ].join(':');
+
+    const controller = new AbortController();
+
+    setRealRouteState((prev) => ({
+      ...prev,
+      status: 'loading',
+      requestKey,
+      errorMessage: null,
+      retryCount: realRouteRetryNonce,
+    }));
+
+    fetchRealRoadRoute(
+      {
+        origin,
+        destination,
+        profile: 'driving-car',
+        requestAlternatives: true,
+      },
+      { signal: controller.signal },
+    )
+      .then((response) => {
+        if (controller.signal.aborted) return;
+        setRealRouteState({
+          status: 'success',
+          requestKey,
+          response,
+          selectedRouteIndex: 0,
+          errorMessage: null,
+          retryCount: realRouteRetryNonce,
+        });
+      })
+      .catch((err: unknown) => {
+        if (controller.signal.aborted) return;
+        if (err instanceof DOMException && err.name === 'AbortError') return;
+        if (err instanceof Error && err.name === 'AbortError') return;
+
+        const isNoRoute =
+          err instanceof RoutingServiceError && err.code === 'NO_ROUTE';
+        const message =
+          err instanceof Error
+            ? err.message
+            : 'Unable to calculate real road route.';
+
+        setRealRouteState({
+          status: isNoRoute ? 'unavailable' : 'error',
+          requestKey,
+          response: null,
+          selectedRouteIndex: 0,
+          errorMessage: message,
+          retryCount: realRouteRetryNonce,
+        });
+      });
+
+    return () => {
+      controller.abort();
+    };
+  }, [
+    computedGraph.nodeMap,
+    isOfflineEffective,
+    realOriginCoords,
+    realRouteRetryNonce,
+    routeResult,
+    state.preferredShelterId,
+    state.shelters,
+    state.startNodeId,
+  ]);
+
   const resetDemo = useCallback(() => {
     const { state: freshState, offlineCache: freshCache } = resetDemoData();
     setState(freshState);
     setOfflineCache(freshCache);
     setPickedHazardCoords(null);
+    setRealOriginCoords(null);
     setMapPickMode('none');
   }, []);
 
@@ -392,9 +561,13 @@ export function FloodGuardProvider({ children }: { children: ReactNode }) {
     offlineCache,
     computedGraph,
     routeResult,
+    realRouteState,
+    realOriginCoords,
+    selectRealRouteAlternative,
+    retryRealRoute,
     isBrowserOnline,
     simulatedOffline,
-    isOfflineEffective: !isBrowserOnline || simulatedOffline,
+    isOfflineEffective,
     mapPickMode,
     pickedHazardCoords,
     pickedHazardSnap,

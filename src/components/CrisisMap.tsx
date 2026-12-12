@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
-import { Compass, Layers, LocateFixed, MapPinOff } from 'lucide-react';
+import { Compass, Layers, LocateFixed, MapPinOff, Maximize2 } from 'lucide-react';
 import { MAP_DEFAULT_CENTER, MAP_DEFAULT_ZOOM } from '../data/syntheticData';
 import { useFloodGuard } from '../context/FloodGuardContext';
 import type { HazardReport, MapLayerVisibility, Shelter } from '../types';
@@ -43,6 +43,9 @@ export function CrisisMap() {
     state,
     computedGraph,
     routeResult,
+    realRouteState,
+    realOriginCoords,
+    selectRealRouteAlternative,
     isOfflineEffective,
     mapPickMode,
     pickedHazardCoords,
@@ -70,6 +73,7 @@ export function CrisisMap() {
     markers: L.LayerGroup;
   } | null>(null);
 
+  const lastFittedKeyRef = useRef<string | null>(null);
   const [tileError, setTileError] = useState(false);
   const [snapBanner, setSnapBanner] = useState<string | null>(null);
 
@@ -282,8 +286,54 @@ export function CrisisMap() {
       }
     }
 
-    // 3. Active Safest Route
-    if (routeResult.status === 'route_found') {
+    // 3. Active Route Polylines (Real OSM Road Geometry + Alternatives, or Local Dijkstra fallback)
+    if (realRouteState.status === 'success' && realRouteState.response) {
+      const routes = realRouteState.response.routes;
+      // Draw unselected alternatives first so active route sits on top
+      routes.forEach((alt, idx) => {
+        if (idx === realRouteState.selectedRouteIndex || alt.latLngs.length < 2) return;
+        const altLine = L.polyline(alt.latLngs, {
+          color: '#818cf8',
+          weight: 4,
+          dashArray: '6 6',
+          opacity: 0.72,
+        });
+        altLine.bindTooltip(
+          `${alt.label} (${(alt.distanceMeters / 1000).toFixed(2)} km, ${Math.max(1, Math.round(alt.durationSeconds / 60))} min) — click to switch`,
+        );
+        altLine.on('click', () => selectRealRouteAlternative(idx));
+        altLine.addTo(groups.route);
+      });
+
+      const active = routes[realRouteState.selectedRouteIndex] ?? routes[0];
+      if (active && active.latLngs.length >= 2) {
+        L.polyline(active.latLngs, {
+          color: '#06b6d4',
+          weight: 10,
+          opacity: 0.35,
+        }).addTo(groups.route);
+
+        L.polyline(active.latLngs, {
+          color: '#22d3ee',
+          weight: 5.5,
+          opacity: 0.98,
+        })
+          .bindTooltip(
+            `${active.label}: ${(active.distanceMeters / 1000).toFixed(2)} km (${Math.max(1, Math.round(active.durationSeconds / 60))} min)`,
+          )
+          .addTo(groups.route);
+
+        const fitKey = `${realRouteState.requestKey}:${realRouteState.selectedRouteIndex}`;
+        if (mapRef.current && lastFittedKeyRef.current !== fitKey) {
+          lastFittedKeyRef.current = fitKey;
+          mapRef.current.fitBounds(L.latLngBounds(active.latLngs), {
+            padding: [42, 42],
+            maxZoom: 15,
+            animate: true,
+          });
+        }
+      }
+    } else if (routeResult.status === 'route_found') {
       const latlngs: L.LatLngExpression[] = [];
       for (const nodeId of routeResult.selectedRoute.nodePath) {
         const node = computedGraph.nodeMap[nodeId];
@@ -292,29 +342,35 @@ export function CrisisMap() {
       if (latlngs.length >= 2) {
         L.polyline(latlngs, {
           color: '#06b6d4',
-          weight: 10,
-          opacity: 0.35,
+          weight: 9,
+          opacity: 0.28,
         }).addTo(groups.route);
 
         L.polyline(latlngs, {
-          color: '#22d3ee',
-          weight: 5,
-          opacity: 0.98,
+          color: '#38bdf8',
+          weight: 4.5,
+          dashArray: '8 6',
+          opacity: 0.9,
         }).addTo(groups.route);
       }
     }
 
     // User's Current Location Marker
     const startNode = computedGraph.nodeMap[state.startNodeId];
-    if (startNode) {
+    const startCoords = realOriginCoords ?? startNode;
+    if (startCoords) {
       const startIcon = L.divIcon({
         className: '',
         html: `<div style="background:#0891b2;border:2px solid #cffafe;color:#fff;font-size:11px;font-weight:800;padding:2px 8px;border-radius:9999px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.5);">YOU</div>`,
         iconSize: [48, 24],
         iconAnchor: [24, 12],
       });
-      L.marker([startNode.lat, startNode.lng], { icon: startIcon })
-        .bindTooltip(`Your Current Location: ${startNode.name}`)
+      L.marker([startCoords.lat, startCoords.lng], { icon: startIcon })
+        .bindTooltip(
+          realOriginCoords
+            ? `Your Tapped/GPS Location (nearest node: ${startNode?.name ?? state.startNodeId})`
+            : `Your Current Location: ${startNode?.name ?? state.startNodeId}`,
+        )
         .addTo(groups.markers);
     }
 
@@ -460,8 +516,11 @@ export function CrisisMap() {
     layerVisibility,
     pickedHazardCoords,
     pickedHazardSnap,
+    realOriginCoords,
+    realRouteState,
     reviewHazardReport,
     routeResult,
+    selectRealRouteAlternative,
     setActiveShelterManagerId,
     setPreferredShelterId,
     state.hazards,
@@ -473,6 +532,24 @@ export function CrisisMap() {
 
   const handleRecenter = () => {
     mapRef.current?.setView(MAP_DEFAULT_CENTER, MAP_DEFAULT_ZOOM);
+  };
+
+  const handleFitRoute = () => {
+    if (
+      realRouteState.status === 'success' &&
+      realRouteState.response
+    ) {
+      const active =
+        realRouteState.response.routes[realRouteState.selectedRouteIndex] ??
+        realRouteState.response.routes[0];
+      if (active && active.latLngs.length >= 2) {
+        mapRef.current?.fitBounds(L.latLngBounds(active.latLngs), {
+          padding: [42, 42],
+          maxZoom: 15,
+          animate: true,
+        });
+      }
+    }
   };
 
   const layerButtons: Array<{ key: keyof MapLayerVisibility; label: string }> = [
@@ -512,14 +589,26 @@ export function CrisisMap() {
           })}
         </div>
 
-        <button
-          type="button"
-          onClick={handleRecenter}
-          className="inline-flex items-center gap-1.5 rounded-md bg-slate-800 px-2.5 py-1 text-xs font-semibold text-slate-100 ring-1 ring-slate-700 hover:bg-slate-700"
-        >
-          <Compass className="h-3.5 w-3.5 text-cyan-400" />
-          <span>Center Hubballi</span>
-        </button>
+        <div className="flex items-center gap-1.5">
+          {realRouteState.status === 'success' && (
+            <button
+              type="button"
+              onClick={handleFitRoute}
+              className="inline-flex items-center gap-1.5 rounded-md bg-cyan-950/70 px-2.5 py-1 text-xs font-semibold text-cyan-200 ring-1 ring-cyan-500/40 hover:bg-cyan-900/70"
+            >
+              <Maximize2 className="h-3.5 w-3.5 text-cyan-400" />
+              <span>Fit Route</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={handleRecenter}
+            className="inline-flex items-center gap-1.5 rounded-md bg-slate-800 px-2.5 py-1 text-xs font-semibold text-slate-100 ring-1 ring-slate-700 hover:bg-slate-700"
+          >
+            <Compass className="h-3.5 w-3.5 text-cyan-400" />
+            <span>Center Hubballi</span>
+          </button>
+        </div>
       </div>
 
       {/* Interactive Pick Mode Banner */}

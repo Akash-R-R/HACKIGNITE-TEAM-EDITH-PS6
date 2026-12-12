@@ -1,3 +1,5 @@
+export type * from './routing';
+
 export type UserRole = 'citizen' | 'admin' | 'shelter_manager';
 
 export interface Coordinates {

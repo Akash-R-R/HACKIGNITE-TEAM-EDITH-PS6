@@ -4,10 +4,12 @@ import {
   AlertTriangle,
   Building2,
   CheckCircle2,
+  Clock,
   Loader2,
   LocateFixed,
   Navigation,
   Phone,
+  RefreshCw,
   Route,
   Send,
   ShieldAlert,
@@ -38,6 +40,10 @@ export function CitizenPanel() {
   const {
     state,
     routeResult,
+    realRouteState,
+    realOriginCoords,
+    selectRealRouteAlternative,
+    retryRealRoute,
     mapPickMode,
     pickedHazardCoords,
     pickedHazardSnap,
@@ -79,6 +85,17 @@ export function CitizenPanel() {
     routeResult.status === 'route_found'
       ? state.shelters.find((s) => s.id === routeResult.selectedRoute.shelterId)
       : undefined;
+
+  const activeRealRoute =
+    realRouteState.status === 'success' && realRouteState.response
+      ? realRouteState.response.routes[realRouteState.selectedRouteIndex] ??
+        realRouteState.response.routes[0]
+      : null;
+
+  const startLocationLabel = realOriginCoords
+    ? `Map / GPS (${realOriginCoords.lat.toFixed(4)}, ${realOriginCoords.lng.toFixed(4)})`
+    : state.roadGraph.nodes.find((n) => n.id === state.startNodeId)?.name ??
+      state.startNodeId;
 
   const handleFindMyLocation = () => {
     setLocationNotice(null);
@@ -412,15 +429,146 @@ export function CitizenPanel() {
                 through deep or fast-moving floodwater.
               </div>
 
-              {/* Step-by-step Directions */}
+              {/* Real OpenStreetMap Road Navigation (OpenRouteService) */}
+              <div className="mt-3 rounded-lg border border-cyan-500/35 bg-slate-950/90 p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-cyan-300">
+                    <Route className="h-4 w-4" />
+                    <span>Real Road Driving Directions (OpenStreetMap)</span>
+                  </div>
+                  {(realRouteState.status === 'error' ||
+                    realRouteState.status === 'unavailable') && (
+                    <button
+                      type="button"
+                      onClick={retryRealRoute}
+                      className="inline-flex items-center gap-1 rounded bg-cyan-700 px-2 py-1 text-[11px] font-bold text-white hover:bg-cyan-600"
+                    >
+                      <RefreshCw className="h-3 w-3" />
+                      <span>Retry</span>
+                    </button>
+                  )}
+                </div>
+
+                <div className="mt-1.5 text-[11px] text-slate-400">
+                  From <strong className="text-slate-200">{startLocationLabel}</strong> &rarr;{' '}
+                  <strong className="text-slate-200">{routeResult.selectedRoute.shelterName}</strong>
+                </div>
+
+                {realRouteState.status === 'loading' && (
+                  <div className="mt-2.5 flex items-center gap-2 text-xs text-cyan-200">
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <span>Calculating actual OpenStreetMap road route...</span>
+                  </div>
+                )}
+
+                {(realRouteState.status === 'error' ||
+                  realRouteState.status === 'unavailable') && (
+                  <div className="mt-2 rounded-md border border-amber-500/35 bg-amber-950/40 px-2.5 py-2 text-xs text-amber-100">
+                    <div className="font-semibold">
+                      {realRouteState.status === 'unavailable'
+                        ? 'Real Road Route Unavailable'
+                        : 'Road Routing Service Error'}
+                    </div>
+                    <p className="mt-0.5 text-[11px] text-amber-200">
+                      {realRouteState.errorMessage}
+                    </p>
+                  </div>
+                )}
+
+                {realRouteState.status === 'success' &&
+                  realRouteState.response &&
+                  activeRealRoute && (
+                    <div className="mt-2.5 space-y-2.5">
+                      <div className="grid grid-cols-2 gap-2 text-xs">
+                        <div className="rounded bg-slate-900 px-2.5 py-1.5">
+                          <div className="text-[11px] text-slate-400">Road Distance</div>
+                          <strong className="text-sm text-white">
+                            {(activeRealRoute.distanceMeters / 1000).toFixed(2)} km
+                          </strong>
+                          <span className="text-[11px] text-slate-400">
+                            {' '}
+                            ({activeRealRoute.distanceMeters}m)
+                          </span>
+                        </div>
+                        <div className="rounded bg-slate-900 px-2.5 py-1.5">
+                          <div className="flex items-center gap-1 text-[11px] text-slate-400">
+                            <Clock className="h-3 w-3 text-cyan-400" />
+                            <span>Estimated Time</span>
+                          </div>
+                          <strong className="text-sm text-cyan-300">
+                            {Math.max(1, Math.round(activeRealRoute.durationSeconds / 60))} min
+                          </strong>
+                        </div>
+                      </div>
+
+                      {activeRealRoute.roadNames.length > 0 && (
+                        <div className="text-[11px] text-slate-300">
+                          <span className="font-semibold text-slate-400">Roads: </span>
+                          {activeRealRoute.roadNames.join(' → ')}
+                        </div>
+                      )}
+
+                      {realRouteState.response.routes.length > 1 && (
+                        <div>
+                          <div className="mb-1 text-[11px] font-semibold text-slate-300">
+                            Alternative Road Routes
+                          </div>
+                          <div className="flex flex-wrap gap-1.5">
+                            {realRouteState.response.routes.map((alt, idx) => {
+                              const isSelected = idx === realRouteState.selectedRouteIndex;
+                              return (
+                                <button
+                                  key={alt.id}
+                                  type="button"
+                                  onClick={() => selectRealRouteAlternative(idx)}
+                                  className={`rounded-md px-2.5 py-1 text-[11px] font-semibold ring-1 transition ${
+                                    isSelected
+                                      ? 'bg-cyan-600 text-white ring-cyan-400'
+                                      : 'bg-slate-900 text-slate-300 ring-slate-700 hover:bg-slate-800'
+                                  }`}
+                                >
+                                  {alt.label} ({(alt.distanceMeters / 1000).toFixed(1)} km,{' '}
+                                  {Math.max(1, Math.round(alt.durationSeconds / 60))}m)
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+
+                      <div>
+                        <div className="mb-1 text-[11px] font-bold text-slate-200">
+                          Turn-by-Turn Instructions ({activeRealRoute.instructions.length} steps)
+                        </div>
+                        <ol className="max-h-48 space-y-1 overflow-y-auto pr-1 text-xs">
+                          {activeRealRoute.instructions.map((step, idx) => (
+                            <li
+                              key={`${idx}-${step.way_points[0]}`}
+                              className="rounded bg-slate-900 px-2.5 py-1.5 text-slate-200"
+                            >
+                              <span className="font-bold text-cyan-300">{idx + 1}.</span>{' '}
+                              <span>{step.instruction}</span>
+                              <span className="ml-1.5 text-[11px] text-slate-400">
+                                ({Math.round(step.distance)}m)
+                              </span>
+                            </li>
+                          ))}
+                        </ol>
+                      </div>
+                    </div>
+                  )}
+              </div>
+
+              {/* Local Risk Graph Analysis (Offline Dijkstra Backup) */}
               <div className="mt-3">
-                <div className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-slate-200">
-                  <Route className="h-4 w-4 text-cyan-400" />
+                <div className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-slate-300">
+                  <Route className="h-3.5 w-3.5 text-emerald-400" />
                   <span>
-                    Directions ({routeResult.selectedRoute.edgePath.length} road steps)
+                    Local Risk Graph Backup ({routeResult.selectedRoute.edgePath.length} graph
+                    steps)
                   </span>
                 </div>
-                <ol className="max-h-44 space-y-1.5 overflow-y-auto pr-1 text-xs sm:text-sm">
+                <ol className="max-h-36 space-y-1.5 overflow-y-auto pr-1 text-xs">
                   {routeResult.selectedRoute.steps.map((step, idx) => (
                     <li
                       key={`${step.nodeId}-${idx}`}
