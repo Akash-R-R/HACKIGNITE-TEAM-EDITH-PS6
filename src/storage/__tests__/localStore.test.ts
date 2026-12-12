@@ -62,6 +62,8 @@ describe('LocalStorage persistence and offline caching', () => {
           description: 'Survived reload',
           reportedBy: 'Citizen',
           reportedAt: '2026-12-12T12:00:00Z',
+          photoDataUrl: 'data:image/jpeg;base64,/9j/4AAQSkZJRg==',
+          photoName: 'flood-bridge.jpg',
           isSimulated: true,
         },
       ],
@@ -78,6 +80,9 @@ describe('LocalStorage persistence and offline caching', () => {
     expect(reloadedState.shelters.find((s) => s.id === 'sh-1')?.status).toBe('full');
     expect(reloadedState.shelters.find((s) => s.id === 'sh-1')?.foodSupplyUnits).toBe(99);
     expect(reloadedState.hazards.some((h) => h.id === 'haz-persisted')).toBe(true);
+    expect(
+      reloadedState.hazards.find((h) => h.id === 'haz-persisted')?.photoDataUrl,
+    ).toBe('data:image/jpeg;base64,/9j/4AAQSkZJRg==');
 
     // Offline cache must mirror the latest shelter directory, contacts, graph, and hazards
     expect(reloadedOfflineCache.cachedAt).toBe('2026-12-12T12:01:00Z');

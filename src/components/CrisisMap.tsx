@@ -38,7 +38,11 @@ function getHazardStatusLabel(status: HazardReport['status']): string {
   return 'Not Confirmed';
 }
 
-export function CrisisMap() {
+export function CrisisMap({
+  heightClassName = 'h-[400px] sm:h-[480px] lg:h-full lg:min-h-[580px]',
+}: {
+  heightClassName?: string;
+}) {
   const {
     state,
     computedGraph,
@@ -127,7 +131,19 @@ export function CrisisMap() {
     mapRef.current = map;
     layersRef.current = { safeZones, roads, route, hazards, shelters, markers };
 
+    const containerEl = mapContainerRef.current;
+    const resizeObserver =
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(() => {
+            map.invalidateSize();
+          })
+        : null;
+    if (resizeObserver && containerEl) {
+      resizeObserver.observe(containerEl);
+    }
+
     return () => {
+      resizeObserver?.disconnect();
       map.remove();
       mapRef.current = null;
       tileLayerRef.current = null;
@@ -362,13 +378,17 @@ export function CrisisMap() {
           .addTo(groups.route);
 
         const fitKey = `${realRouteState.requestKey}:${realRouteState.selectedRouteIndex}`;
+        const hasRecentFocus =
+          mapFocusTarget !== null && Date.now() - mapFocusTarget.nonce < 1500;
         if (mapRef.current && lastFittedKeyRef.current !== fitKey) {
           lastFittedKeyRef.current = fitKey;
-          mapRef.current.fitBounds(L.latLngBounds(active.latLngs), {
-            padding: [42, 42],
-            maxZoom: 15,
-            animate: true,
-          });
+          if (!hasRecentFocus) {
+            mapRef.current.fitBounds(L.latLngBounds(active.latLngs), {
+              padding: [42, 42],
+              maxZoom: 15,
+              animate: true,
+            });
+          }
         }
       }
     } else if (
@@ -604,7 +624,9 @@ export function CrisisMap() {
   ];
 
   return (
-    <div className="relative flex h-[400px] sm:h-[480px] lg:h-full lg:min-h-[580px] flex-col overflow-hidden rounded-xl border border-slate-800 bg-slate-900 shadow-lg">
+    <div
+      className={`relative flex ${heightClassName} flex-col overflow-hidden rounded-xl border border-slate-800 bg-slate-900 shadow-lg`}
+    >
       {/* Map Layer Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-slate-900/95 px-3 py-2">
         <div className="flex flex-wrap items-center gap-1.5">
@@ -619,11 +641,10 @@ export function CrisisMap() {
                 key={key}
                 type="button"
                 onClick={() => toggleLayer(key)}
-                className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${
-                  active
-                    ? 'bg-slate-700 text-white ring-1 ring-slate-500'
-                    : 'bg-slate-950 text-slate-400 ring-1 ring-slate-800 hover:text-slate-200'
-                }`}
+                className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${active
+                  ? 'bg-slate-700 text-white ring-1 ring-slate-500'
+                  : 'bg-slate-950 text-slate-400 ring-1 ring-slate-800 hover:text-slate-200'
+                  }`}
               >
                 {label}
               </button>

@@ -2,6 +2,10 @@ export type * from './routing';
 
 export type UserRole = 'citizen' | 'admin' | 'shelter_manager';
 
+export type CitizenTab = 'route' | 'report' | 'shelters';
+export type AdminTab = 'overview' | 'reports' | 'map' | 'roads';
+export type ManagerTab = 'overview' | 'occupancy' | 'food' | 'medical' | 'availability';
+
 export interface Coordinates {
   lat: number;
   lng: number;
@@ -68,6 +72,8 @@ export interface HazardReport {
   reportedAt: string;
   reviewedAt?: string;
   reviewNotes?: string;
+  photoDataUrl?: string;
+  photoName?: string;
   isSimulated: boolean;
 }
 
@@ -165,24 +171,24 @@ export interface UnreachableShelterInfo {
 
 export type RouteResult =
   | {
-      status: 'route_found';
-      startNodeId: string;
-      startNodeName: string;
-      selectedRoute: RouteOption;
-      alternativeRoutes: RouteOption[];
-      unreachableOpenShelters: UnreachableShelterInfo[];
-      excludedSheltersCount: number;
-      computedAt: string;
-    }
+    status: 'route_found';
+    startNodeId: string;
+    startNodeName: string;
+    selectedRoute: RouteOption;
+    alternativeRoutes: RouteOption[];
+    unreachableOpenShelters: UnreachableShelterInfo[];
+    excludedSheltersCount: number;
+    computedAt: string;
+  }
   | {
-      status: 'no_safe_route';
-      startNodeId: string;
-      startNodeName: string;
-      reason: string;
-      unreachableOpenShelters: UnreachableShelterInfo[];
-      excludedSheltersCount: number;
-      computedAt: string;
-    };
+    status: 'no_safe_route';
+    startNodeId: string;
+    startNodeName: string;
+    reason: string;
+    unreachableOpenShelters: UnreachableShelterInfo[];
+    excludedSheltersCount: number;
+    computedAt: string;
+  };
 
 export type MapPickMode = 'none' | 'route_start' | 'hazard_location';
 

@@ -13,8 +13,10 @@ import {
   buildComputedRoadGraph,
   DEFAULT_SNAP_THRESHOLD_METERS,
   findNearestNode,
+  haversineDistanceMeters,
   snapPointToRoadEdges,
 } from '../engine/graphEngine';
+import { MAP_DEFAULT_CENTER } from '../data/syntheticData';
 import { buildHazardAvoidanceZones } from '../engine/hazardAvoidance';
 import {
   buildOfflineCacheSnapshot,
@@ -27,6 +29,8 @@ import {
   fetchRealRoadRoute,
 } from '../services/orsRoutingService';
 import type {
+  AdminTab,
+  CitizenTab,
   ComputedRoadGraph,
   Coordinates,
   EdgeSnapResult,
@@ -34,6 +38,7 @@ import type {
   HazardReport,
   HazardSeverity,
   HazardType,
+  ManagerTab,
   MapLayerVisibility,
   MapPickMode,
   OfflineDirectoryCache,
@@ -52,6 +57,8 @@ export interface SubmitHazardInput {
   lng: number;
   description: string;
   reportedBy: string;
+  photoDataUrl?: string;
+  photoName?: string;
 }
 
 export type SubmitHazardResult =
@@ -92,6 +99,19 @@ interface FloodGuardContextValue {
   layerVisibility: MapLayerVisibility;
   isOfflineModalOpen: boolean;
   offlineModalSection: 'shelters' | 'contacts';
+  isLandingPage: boolean;
+  citizenTab: CitizenTab;
+  adminTab: AdminTab;
+  managerTab: ManagerTab;
+  isLocatingUser: boolean;
+  locationNotice: { isError: boolean; text: string } | null;
+  enterWorkspace: (role: UserRole) => void;
+  goHome: () => void;
+  setCitizenTab: (tab: CitizenTab) => void;
+  setAdminTab: (tab: AdminTab) => void;
+  setManagerTab: (tab: ManagerTab) => void;
+  locateUserGps: () => void;
+  clearLocationNotice: () => void;
   mapFocusTarget: { lat: number; lng: number; zoom?: number; nonce: number } | null;
   setIsOfflineModalOpen: (open: boolean) => void;
   openOfflineDirectory: (section?: 'shelters' | 'contacts') => void;
@@ -147,6 +167,15 @@ export function FloodGuardProvider({ children }: { children: ReactNode }) {
   const [pickedHazardCoords, setPickedHazardCoords] = useState<Coordinates | null>(null);
   const [isOfflineModalOpen, setIsOfflineModalOpen] = useState<boolean>(false);
   const [offlineModalSection, setOfflineModalSection] = useState<'shelters' | 'contacts'>('shelters');
+  const [isLandingPage, setIsLandingPage] = useState<boolean>(true);
+  const [citizenTab, setCitizenTabState] = useState<CitizenTab>('route');
+  const [adminTab, setAdminTabState] = useState<AdminTab>('overview');
+  const [managerTab, setManagerTabState] = useState<ManagerTab>('overview');
+  const [isLocatingUser, setIsLocatingUser] = useState<boolean>(false);
+  const [locationNotice, setLocationNotice] = useState<{
+    isError: boolean;
+    text: string;
+  } | null>(null);
   const [mapFocusTarget, setMapFocusTarget] = useState<{
     lat: number;
     lng: number;
@@ -223,11 +252,116 @@ export function FloodGuardProvider({ children }: { children: ReactNode }) {
 
   const setRole = useCallback(
     (role: UserRole) => {
+      setIsLandingPage(false);
       setMapPickMode('none');
       commitState((prev) => ({ ...prev, role }));
     },
     [commitState],
   );
+
+  const enterWorkspace = useCallback(
+    (role: UserRole) => {
+      setIsLandingPage(false);
+      setMapPickMode('none');
+      commitState((prev) => ({ ...prev, role }));
+      if (typeof window !== 'undefined') {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    },
+    [commitState],
+  );
+
+  const goHome = useCallback(() => {
+    setIsLandingPage(true);
+    setMapPickMode('none');
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, []);
+
+  const setCitizenTab = useCallback((tab: CitizenTab) => {
+    setCitizenTabState(tab);
+    setMapPickMode(tab === 'report' ? 'hazard_location' : 'none');
+  }, []);
+
+  const setAdminTab = useCallback((tab: AdminTab) => {
+    setAdminTabState(tab);
+    setMapPickMode('none');
+  }, []);
+
+  const setManagerTab = useCallback((tab: ManagerTab) => {
+    setManagerTabState(tab);
+    setMapPickMode('none');
+  }, []);
+
+  const clearLocationNotice = useCallback(() => {
+    setLocationNotice(null);
+  }, []);
+
+  const locateUserGps = useCallback(() => {
+    setLocationNotice(null);
+
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      setMapPickMode('route_start');
+      setLocationNotice({
+        isError: true,
+        text: 'Browser GPS is not available here. Tap the map or select your Hubballi area from the list.',
+      });
+      return;
+    }
+
+    setIsLocatingUser(true);
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setIsLocatingUser(false);
+        const coords = {
+          lat: position.coords.latitude,
+          lng: position.coords.longitude,
+        };
+        const distFromHubballi = haversineDistanceMeters(coords, {
+          lat: MAP_DEFAULT_CENTER[0],
+          lng: MAP_DEFAULT_CENTER[1],
+        });
+
+        if (distFromHubballi > 25000) {
+          setMapPickMode('route_start');
+          setLocationNotice({
+            isError: true,
+            text: `Your device GPS is ${(distFromHubballi / 1000).toFixed(0)} km outside Hubballi. Tap any spot on the Hubballi map or pick an area below.`,
+          });
+          return;
+        }
+
+        setRealOriginCoords(coords);
+        const match = findNearestNode(coords, state.roadGraph.nodes);
+        if (match) {
+          commitState((prev) => ({ ...prev, startNodeId: match.node.id }));
+          setLocationNotice({
+            isError: false,
+            text: `GPS location matched near ${match.node.name} (${match.distanceMeters}m away).`,
+          });
+        }
+        setMapFocusTarget({ lat: coords.lat, lng: coords.lng, zoom: 14, nonce: Date.now() });
+      },
+      (error) => {
+        setIsLocatingUser(false);
+        setMapPickMode('route_start');
+        let reason = 'Could not read GPS location.';
+        if (error.code === error.PERMISSION_DENIED) {
+          reason = 'Location permission was denied.';
+        } else if (error.code === error.TIMEOUT) {
+          reason = 'GPS lookup timed out.';
+        } else if (error.code === error.POSITION_UNAVAILABLE) {
+          reason = 'GPS signal is unavailable.';
+        }
+        setLocationNotice({
+          isError: true,
+          text: `${reason} Tap the map or select your Hubballi area from the dropdown.`,
+        });
+      },
+      { enableHighAccuracy: true, timeout: 6000, maximumAge: 30000 },
+    );
+  }, [commitState, state.roadGraph.nodes]);
 
   const setStartNodeId = useCallback(
     (startNodeId: string) => {
@@ -291,6 +425,8 @@ export function FloodGuardProvider({ children }: { children: ReactNode }) {
         description: input.description.trim(),
         reportedBy: input.reportedBy.trim() || 'Citizen Reporter',
         reportedAt: new Date().toISOString(),
+        ...(input.photoDataUrl ? { photoDataUrl: input.photoDataUrl } : {}),
+        ...(input.photoName ? { photoName: input.photoName } : {}),
         isSimulated: true,
       };
 
@@ -318,16 +454,16 @@ export function FloodGuardProvider({ children }: { children: ReactNode }) {
         hazards: prev.hazards.map((h) =>
           h.id === hazardId
             ? {
-                ...h,
-                status: decision,
-                severity: confirmedSeverity ?? h.severity,
-                reviewedAt: new Date().toISOString(),
-                reviewNotes:
-                  reviewNotes?.trim() ||
-                  (decision === 'verified'
-                    ? 'Confirmed by Emergency Control Room; evacuation routes updated.'
-                    : 'Marked as Not Confirmed; excluded from evacuation routes.'),
-              }
+              ...h,
+              status: decision,
+              severity: confirmedSeverity ?? h.severity,
+              reviewedAt: new Date().toISOString(),
+              reviewNotes:
+                reviewNotes?.trim() ||
+                (decision === 'verified'
+                  ? 'Confirmed by Emergency Control Room; evacuation routes updated.'
+                  : 'Marked as Not Confirmed; excluded from evacuation routes.'),
+            }
             : h,
         ),
       }));
@@ -668,6 +804,19 @@ export function FloodGuardProvider({ children }: { children: ReactNode }) {
     layerVisibility,
     isOfflineModalOpen,
     offlineModalSection,
+    isLandingPage,
+    citizenTab,
+    adminTab,
+    managerTab,
+    isLocatingUser,
+    locationNotice,
+    enterWorkspace,
+    goHome,
+    setCitizenTab,
+    setAdminTab,
+    setManagerTab,
+    locateUserGps,
+    clearLocationNotice,
     mapFocusTarget,
     setIsOfflineModalOpen,
     openOfflineDirectory,
