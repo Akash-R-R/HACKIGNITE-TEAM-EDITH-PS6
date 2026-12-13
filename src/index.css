@@ -1,19 +1,45 @@
 @import "tailwindcss";
 @import "leaflet/dist/leaflet.css";
 
+:root {
+  --fg-cream: #F3EDE1;
+  --fg-ivory: #FAF7F0;
+  --fg-beige: #E6DCCB;
+  --fg-sand: #D5C5AE;
+  --fg-coffee: #79563D;
+  --fg-caramel: #A87950;
+  --fg-espresso: #30241E;
+  --fg-chocolate: #211A16;
+  --fg-warm-grey: #8B8177;
+  --fg-border: #DCD1C1;
+}
+
+@theme {
+  --color-fg-cream: #F3EDE1;
+  --color-fg-ivory: #FAF7F0;
+  --color-fg-beige: #E6DCCB;
+  --color-fg-sand: #D5C5AE;
+  --color-fg-coffee: #79563D;
+  --color-fg-caramel: #A87950;
+  --color-fg-espresso: #30241E;
+  --color-fg-chocolate: #211A16;
+  --color-fg-warm-grey: #8B8177;
+  --color-fg-border: #DCD1C1;
+}
+
 /* Ensure Leaflet map container and offline backdrop work smoothly */
 .leaflet-container {
-  background: #0f172a;
+  background: var(--fg-beige);
   font-family: inherit;
 }
 
 .leaflet-popup-content-wrapper,
 .leaflet-popup-tip {
-  background: #0f172a;
-  color: #f8fafc;
-  border: 1px solid #334155;
+  background: var(--fg-ivory);
+  color: var(--fg-espresso);
+  border: 1px solid var(--fg-border);
 }
 
 .leaflet-popup-close-button {
-  color: #94a3b8 !important;
+  color: var(--fg-warm-grey) !important;
 }

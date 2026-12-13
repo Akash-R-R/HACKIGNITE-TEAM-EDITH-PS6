@@ -247,20 +247,26 @@ export function CitizenWorkspace() {
               aria-current={active ? 'page' : undefined}
               className={`flex items-center gap-3 rounded-xl border px-4 py-3 text-left transition ${
                 active
-                  ? 'border-cyan-500/60 bg-cyan-950/50 text-white shadow-md ring-1 ring-cyan-500/30'
-                  : 'border-slate-800 bg-slate-900 text-slate-300 hover:border-slate-700 hover:bg-slate-800/80 hover:text-white'
+                  ? 'border-fg-chocolate bg-fg-espresso text-fg-ivory shadow-md ring-1 ring-fg-caramel'
+                  : 'border-fg-border bg-fg-ivory text-fg-espresso hover:border-fg-sand hover:bg-fg-beige hover:text-fg-chocolate'
               }`}
             >
               <div
                 className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${
-                  active ? 'bg-cyan-600 text-white' : 'bg-slate-800 text-cyan-400'
+                  active ? 'bg-fg-caramel text-fg-ivory' : 'bg-fg-beige text-fg-coffee'
                 }`}
               >
                 <Icon className="h-5 w-5" />
               </div>
               <div className="min-w-0">
                 <div className="truncate text-sm font-bold">{label}</div>
-                <div className="truncate text-xs text-slate-400">{subtitle}</div>
+                <div
+                  className={`truncate text-xs ${
+                    active ? 'text-fg-sand' : 'text-fg-warm-grey'
+                  }`}
+                >
+                  {subtitle}
+                </div>
               </div>
             </button>
           );
@@ -275,10 +281,10 @@ export function CitizenWorkspace() {
           </div>
 
           <aside className="flex flex-col gap-4 lg:col-span-5 xl:col-span-4">
-            <section className="rounded-xl border border-slate-800 bg-slate-900 p-4 shadow-md">
+            <section className="rounded-xl border border-fg-border bg-fg-ivory p-4 shadow-md">
               <div className="mb-3 flex items-center justify-between gap-2">
-                <h2 className="text-base font-bold text-white">Find a Safe Route</h2>
-                <span className="rounded bg-cyan-500/15 px-2 py-0.5 text-[11px] font-semibold text-cyan-300">
+                <h2 className="text-base font-bold text-fg-chocolate">Find a Safe Route</h2>
+                <span className="rounded bg-fg-beige px-2 py-0.5 text-[11px] font-semibold text-fg-coffee ring-1 ring-fg-sand">
                   Safest Available Route
                 </span>
               </div>
@@ -288,7 +294,7 @@ export function CitizenWorkspace() {
                   <div className="mb-1 flex items-center justify-between">
                     <label
                       htmlFor="citizen-origin-select"
-                      className="text-xs font-semibold text-slate-200"
+                      className="text-xs font-semibold text-fg-espresso"
                     >
                       Your Current Location
                     </label>
@@ -296,7 +302,7 @@ export function CitizenWorkspace() {
                       type="button"
                       disabled={isLocatingUser}
                       onClick={locateUserGps}
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-cyan-400 hover:text-cyan-300 disabled:opacity-60"
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-fg-coffee hover:text-fg-chocolate disabled:opacity-60"
                     >
                       {isLocatingUser ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -311,7 +317,7 @@ export function CitizenWorkspace() {
                       id="citizen-origin-select"
                       value={state.startNodeId}
                       onChange={(e) => setStartNodeId(e.target.value)}
-                      className="min-h-[40px] w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 focus:border-cyan-500 focus:outline-none"
+                      className="min-h-[40px] w-full rounded-lg border border-fg-border bg-fg-ivory px-3 py-2 text-sm text-fg-chocolate focus:border-fg-coffee focus:outline-none"
                     >
                       {state.roadGraph.nodes.map((node) => (
                         <option key={node.id} value={node.id}>
@@ -326,8 +332,8 @@ export function CitizenWorkspace() {
                       }
                       className={`inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold ring-1 transition ${
                         mapPickMode === 'route_start'
-                          ? 'bg-cyan-600 text-white ring-cyan-400'
-                          : 'bg-slate-800 text-slate-100 ring-slate-700 hover:bg-slate-700'
+                          ? 'bg-fg-coffee text-fg-ivory ring-fg-chocolate'
+                          : 'bg-fg-beige text-fg-chocolate ring-fg-border hover:bg-fg-chocolate hover:text-fg-ivory'
                       }`}
                     >
                       <LocateFixed className="h-3.5 w-3.5" />
@@ -340,8 +346,8 @@ export function CitizenWorkspace() {
                   <div
                     className={`flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-xs ${
                       locationNotice.isError
-                        ? 'bg-amber-950/60 text-amber-100 ring-1 ring-amber-500/40'
-                        : 'bg-emerald-950/60 text-emerald-100 ring-1 ring-emerald-500/40'
+                        ? 'bg-orange-50 text-orange-900 ring-1 ring-orange-300'
+                        : 'bg-emerald-50 text-emerald-900 ring-1 ring-emerald-300'
                     }`}
                   >
                     <span>{locationNotice.text}</span>
@@ -358,7 +364,7 @@ export function CitizenWorkspace() {
                 <div>
                   <label
                     htmlFor="citizen-dest-select"
-                    className="mb-1 block text-xs font-semibold text-slate-200"
+                    className="mb-1 block text-xs font-semibold text-fg-espresso"
                   >
                     Destination Relief Centre
                   </label>
@@ -366,7 +372,7 @@ export function CitizenWorkspace() {
                     id="citizen-dest-select"
                     value={state.preferredShelterId ?? ''}
                     onChange={(e) => setPreferredShelterId(e.target.value || null)}
-                    className="min-h-[40px] w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 focus:border-cyan-500 focus:outline-none"
+                    className="min-h-[40px] w-full rounded-lg border border-fg-border bg-fg-ivory px-3 py-2 text-sm text-fg-chocolate focus:border-fg-coffee focus:outline-none"
                   >
                     <option value="">Nearest open relief centre (Automatic)</option>
                     {openSheltersWithBeds.map((s) => (
@@ -381,36 +387,36 @@ export function CitizenWorkspace() {
 
             {/* Route Verification & Instructions Card */}
             {routeResult.status === 'route_found' ? (
-              <section className="flex flex-col gap-3 rounded-xl border border-slate-800 bg-slate-900 p-4 shadow-md">
-                <div className="flex flex-wrap items-start justify-between gap-2 border-b border-slate-800 pb-3">
+              <section className="flex flex-col gap-3 rounded-xl border border-fg-border bg-fg-ivory p-4 shadow-md">
+                <div className="flex flex-wrap items-start justify-between gap-2 border-b border-fg-border pb-3">
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="text-[11px] font-bold uppercase tracking-wide text-emerald-300">
+                      <span className="text-[11px] font-bold uppercase tracking-wide text-emerald-700">
                         Recommended Centre
                       </span>
-                      <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">
+                      <span className="rounded bg-orange-100 px-1.5 py-0.5 text-[10px] font-bold text-orange-800 ring-1 ring-orange-300">
                         SIMULATED
                       </span>
                     </div>
-                    <h3 className="mt-0.5 text-base font-bold text-white">
+                    <h3 className="mt-0.5 text-base font-bold text-fg-chocolate">
                       {routeResult.selectedRoute.shelterName}
                     </h3>
                     {recommendedShelter && (
-                      <p className="text-xs text-slate-400">{recommendedShelter.address}</p>
+                      <p className="text-xs text-fg-warm-grey">{recommendedShelter.address}</p>
                     )}
                   </div>
-                  <span className="rounded-lg bg-emerald-500/20 px-2.5 py-1 text-xs font-bold text-emerald-200">
+                  <span className="rounded-lg bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-800 ring-1 ring-emerald-300">
                     {routeResult.selectedRoute.availableBeds} beds free
                   </span>
                 </div>
 
                 {realRouteState.rerouteNotice && (
-                  <div className="flex items-center justify-between gap-2 rounded-lg border border-cyan-500/40 bg-cyan-950/60 px-3 py-2 text-xs text-cyan-100">
+                  <div className="flex items-center justify-between gap-2 rounded-lg border border-fg-caramel bg-fg-beige px-3 py-2 text-xs text-fg-chocolate">
                     <span>{realRouteState.rerouteNotice}</span>
                     <button
                       type="button"
                       onClick={dismissRerouteNotice}
-                      className="shrink-0 font-bold text-cyan-300 hover:text-white"
+                      className="shrink-0 font-bold text-fg-coffee hover:text-fg-chocolate"
                     >
                       OK
                     </button>
@@ -418,8 +424,8 @@ export function CitizenWorkspace() {
                 )}
 
                 {realRouteState.rejectedRoutes.length > 0 && (
-                  <div className="flex items-start gap-2 rounded-lg border border-rose-500/40 bg-rose-950/45 px-3 py-2 text-xs text-rose-100">
-                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
+                  <div className="flex items-start gap-2 rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-900">
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
                     <span>
                       <strong>Route Blocked by Confirmed Hazard:</strong>{' '}
                       {realRouteState.rejectedRoutes.length} direct route(s) excluded (
@@ -436,17 +442,17 @@ export function CitizenWorkspace() {
                 )}
 
                 {/* ORS Route Status */}
-                <div className="rounded-lg border border-cyan-500/30 bg-slate-950/85 p-3">
+                <div className="rounded-lg border border-fg-border bg-fg-beige p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold text-cyan-300">
-                      <Route className="h-4 w-4" />
+                    <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold text-fg-chocolate">
+                      <Route className="h-4 w-4 text-fg-coffee" />
                       <span>
                         {realRouteState.isHazardAware
                           ? 'Hazard-Aware Route'
                           : 'Live Road Route'}
                       </span>
                       {realRouteState.status === 'success' && realRouteState.isHazardAware && (
-                        <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] text-emerald-300">
+                        <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] text-emerald-800 ring-1 ring-emerald-300">
                           Avoids {realRouteState.avoidanceZones.length} Flood Zone(s)
                         </span>
                       )}
@@ -457,7 +463,7 @@ export function CitizenWorkspace() {
                       <button
                         type="button"
                         onClick={retryRealRoute}
-                        className="inline-flex items-center gap-1 rounded bg-cyan-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-cyan-500"
+                        className="inline-flex items-center gap-1 rounded bg-fg-coffee px-2.5 py-1 text-[11px] font-bold text-fg-ivory hover:bg-fg-chocolate"
                       >
                         <RefreshCw className="h-3 w-3" />
                         <span>Retry</span>
@@ -465,23 +471,23 @@ export function CitizenWorkspace() {
                     )}
                   </div>
 
-                  <div className="mt-1 text-[11px] text-slate-400">
-                    From <strong className="text-slate-200">{startLocationLabel}</strong>
+                  <div className="mt-1 text-[11px] text-fg-warm-grey">
+                    From <strong className="text-fg-espresso">{startLocationLabel}</strong>
                   </div>
 
                   {realRouteState.status === 'loading' && (
-                    <div className="mt-2.5 flex items-center gap-2 text-xs text-cyan-200">
+                    <div className="mt-2.5 flex items-center gap-2 text-xs text-fg-coffee">
                       <Loader2 className="h-4 w-4 animate-spin" />
                       <span>Calculating hazard-aware OpenStreetMap route...</span>
                     </div>
                   )}
 
                   {realRouteState.status === 'no_verified_route' && (
-                    <div className="mt-2.5 rounded-md border border-rose-500/50 bg-rose-950/60 px-3 py-2.5 text-xs text-rose-100">
-                      <div className="font-bold uppercase text-rose-300">
+                    <div className="mt-2.5 rounded-md border border-red-300 bg-red-50 px-3 py-2.5 text-xs text-red-900">
+                      <div className="font-bold uppercase text-red-700">
                         No Verified Route Available
                       </div>
-                      <p className="mt-1 text-[11px] text-rose-200">
+                      <p className="mt-1 text-[11px] text-red-800">
                         {realRouteState.errorMessage}
                       </p>
                     </div>
@@ -489,13 +495,13 @@ export function CitizenWorkspace() {
 
                   {(realRouteState.status === 'error' ||
                     realRouteState.status === 'unavailable') && (
-                    <div className="mt-2.5 rounded-md border border-amber-500/35 bg-amber-950/40 px-3 py-2 text-xs text-amber-100">
+                    <div className="mt-2.5 rounded-md border border-orange-300 bg-orange-50 px-3 py-2 text-xs text-orange-900">
                       <div className="font-semibold">
                         {realRouteState.status === 'unavailable'
                           ? 'Real Road Route Unavailable — Offline Graph Fallback Active'
                           : 'Road Routing Service Error — Offline Graph Fallback Active'}
                       </div>
-                      <p className="mt-0.5 text-[11px] text-amber-200">
+                      <p className="mt-0.5 text-[11px] text-orange-800">
                         {realRouteState.errorMessage}
                       </p>
                     </div>
@@ -506,18 +512,18 @@ export function CitizenWorkspace() {
                     activeRealRoute && (
                       <div className="mt-3 space-y-3">
                         <div className="grid grid-cols-2 gap-2">
-                          <div className="rounded-lg bg-slate-900 px-3 py-2">
-                            <div className="text-[11px] text-slate-400">Road Distance</div>
-                            <div className="text-base font-bold text-white">
+                          <div className="rounded-lg border border-fg-border bg-fg-ivory px-3 py-2">
+                            <div className="text-[11px] text-fg-warm-grey">Road Distance</div>
+                            <div className="text-base font-bold text-fg-chocolate">
                               {(activeRealRoute.distanceMeters / 1000).toFixed(2)} km
                             </div>
                           </div>
-                          <div className="rounded-lg bg-slate-900 px-3 py-2">
-                            <div className="flex items-center gap-1 text-[11px] text-slate-400">
-                              <Clock className="h-3 w-3 text-cyan-400" />
+                          <div className="rounded-lg border border-fg-border bg-fg-ivory px-3 py-2">
+                            <div className="flex items-center gap-1 text-[11px] text-fg-warm-grey">
+                              <Clock className="h-3 w-3 text-fg-coffee" />
                               <span>Estimated Time</span>
                             </div>
-                            <div className="text-base font-bold text-cyan-300">
+                            <div className="text-base font-bold text-fg-coffee">
                               {Math.max(1, Math.round(activeRealRoute.durationSeconds / 60))} min
                             </div>
                           </div>
@@ -525,7 +531,7 @@ export function CitizenWorkspace() {
 
                         {realRouteState.response.routes.length > 1 && (
                           <div>
-                            <div className="mb-1.5 text-[11px] font-semibold text-slate-300">
+                            <div className="mb-1.5 text-[11px] font-semibold text-fg-espresso">
                               Alternative Route Choices
                             </div>
                             <div className="flex flex-wrap gap-1.5">
@@ -538,8 +544,8 @@ export function CitizenWorkspace() {
                                     onClick={() => selectRealRouteAlternative(idx)}
                                     className={`rounded-md px-2.5 py-1 text-[11px] font-semibold ring-1 transition ${
                                       selected
-                                        ? 'bg-cyan-600 text-white ring-cyan-400'
-                                        : 'bg-slate-900 text-slate-300 ring-slate-700 hover:bg-slate-800'
+                                        ? 'bg-fg-coffee text-fg-ivory ring-fg-chocolate'
+                                        : 'bg-fg-ivory text-fg-chocolate ring-fg-border hover:bg-fg-chocolate hover:text-fg-ivory'
                                     }`}
                                   >
                                     {idx === 0 && realRouteState.isHazardAware
@@ -559,15 +565,15 @@ export function CitizenWorkspace() {
                           <button
                             type="button"
                             onClick={() => setShowInstructions(!showInstructions)}
-                            className="flex w-full items-center justify-between text-xs font-bold text-slate-200 hover:text-white"
+                            className="flex w-full items-center justify-between text-xs font-bold text-fg-espresso hover:text-fg-chocolate"
                           >
                             <span>
                               Turn-by-Turn Directions ({activeRealRoute.instructions.length} steps)
                             </span>
                             {showInstructions ? (
-                              <ChevronUp className="h-4 w-4 text-slate-400" />
+                              <ChevronUp className="h-4 w-4 text-fg-warm-grey" />
                             ) : (
-                              <ChevronDown className="h-4 w-4 text-slate-400" />
+                              <ChevronDown className="h-4 w-4 text-fg-warm-grey" />
                             )}
                           </button>
 
@@ -576,11 +582,11 @@ export function CitizenWorkspace() {
                               {activeRealRoute.instructions.map((step, idx) => (
                                 <li
                                   key={`${idx}-${step.way_points[0]}`}
-                                  className="rounded bg-slate-900 px-2.5 py-1.5 text-slate-200"
+                                  className="rounded border border-fg-border bg-fg-ivory px-2.5 py-1.5 text-fg-espresso"
                                 >
-                                  <span className="font-bold text-cyan-300">{idx + 1}.</span>{' '}
+                                  <span className="font-bold text-fg-coffee">{idx + 1}.</span>{' '}
                                   <span>{step.instruction}</span>
-                                  <span className="ml-1.5 text-[11px] text-slate-400">
+                                  <span className="ml-1.5 text-[11px] text-fg-warm-grey">
                                     ({Math.round(step.distance)}m)
                                   </span>
                                 </li>
@@ -594,37 +600,37 @@ export function CitizenWorkspace() {
 
                 {/* Progressive Disclosure: Offline Dijkstra Fallback */}
                 {realRouteState.status !== 'no_verified_route' && (
-                  <div className="rounded-lg border border-slate-800 bg-slate-950/75 p-3">
+                  <div className="rounded-lg border border-fg-border bg-fg-cream p-3">
                     <button
                       type="button"
                       onClick={() => setShowOfflineFallback(!showOfflineFallback)}
-                      className="flex w-full items-center justify-between text-xs font-semibold text-slate-300 hover:text-white"
+                      className="flex w-full items-center justify-between text-xs font-semibold text-fg-espresso hover:text-fg-chocolate"
                     >
                       <span className="inline-flex items-center gap-1.5">
-                        <Route className="h-3.5 w-3.5 text-emerald-400" />
+                        <Route className="h-3.5 w-3.5 text-emerald-600" />
                         <span>
                           Offline / Fallback Graph Route (
                           {(routeResult.selectedRoute.totalDistanceMeters / 1000).toFixed(2)} km)
                         </span>
                       </span>
                       {showOfflineFallback ? (
-                        <ChevronUp className="h-4 w-4 text-slate-400" />
+                        <ChevronUp className="h-4 w-4 text-fg-warm-grey" />
                       ) : (
-                        <ChevronDown className="h-4 w-4 text-slate-400" />
+                        <ChevronDown className="h-4 w-4 text-fg-warm-grey" />
                       )}
                     </button>
 
                     {showOfflineFallback && (
-                      <ol className="mt-2 max-h-36 space-y-1 overflow-y-auto pr-1 text-xs text-slate-300">
+                      <ol className="mt-2 max-h-36 space-y-1 overflow-y-auto pr-1 text-xs text-fg-espresso">
                         {routeResult.selectedRoute.steps.map((step, idx) => (
                           <li key={`${step.nodeId}-${idx}`}>
                             {idx === 0 ? (
                               <span>
-                                <strong className="text-cyan-300">Start:</strong> {step.nodeName}
+                                <strong className="text-fg-coffee">Start:</strong> {step.nodeName}
                               </span>
                             ) : (
                               <span>
-                                Via <strong className="text-white">{step.edgeName}</strong> (
+                                Via <strong className="text-fg-chocolate">{step.edgeName}</strong> (
                                 {step.segmentDistanceMeters}m) &rarr; {step.nodeName}
                               </span>
                             )}
@@ -635,26 +641,26 @@ export function CitizenWorkspace() {
                   </div>
                 )}
 
-                <div className="rounded-lg border border-slate-800 bg-slate-950 px-3 py-2 text-[11px] text-slate-400">
-                  <strong className="text-slate-200">Safety Notice:</strong> Routes are calculated
+                <div className="rounded-lg border border-fg-border bg-fg-beige px-3 py-2 text-[11px] text-fg-espresso">
+                  <strong className="text-fg-chocolate">Safety Notice:</strong> Routes are calculated
                   from simulated and reported data and do not guarantee real-world safety. Never
                   cross deep or fast-moving floodwater.
                 </div>
               </section>
             ) : (
-              <section className="rounded-xl border border-rose-500/45 bg-rose-950/45 p-4 text-sm text-rose-100">
-                <div className="flex items-center gap-2 font-bold text-rose-300">
+              <section className="rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-900">
+                <div className="flex items-center gap-2 font-bold text-red-700">
                   <AlertCircle className="h-5 w-5" />
                   <span>No Verified Route Available</span>
                 </div>
-                <div className="mt-1 text-xs font-semibold text-rose-200">
+                <div className="mt-1 text-xs font-semibold text-red-800">
                   No available offline graph route.
                 </div>
-                <p className="mt-1 text-xs text-rose-200">{routeResult.reason}</p>
+                <p className="mt-1 text-xs text-red-800">{routeResult.reason}</p>
                 <button
                   type="button"
                   onClick={() => openOfflineDirectory('contacts')}
-                  className="mt-3 inline-flex items-center gap-2 rounded-lg bg-rose-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-rose-500"
+                  className="mt-3 inline-flex items-center gap-2 rounded-lg bg-red-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-red-700"
                 >
                   <Phone className="h-4 w-4" />
                   <span>Call Emergency Contacts</span>
@@ -663,16 +669,16 @@ export function CitizenWorkspace() {
             )}
 
             {(routeResult.unreachableOpenShelters.length > 0 || excludedShelters.length > 0) && (
-              <div className="rounded-xl border border-slate-800 bg-slate-900 p-3 text-xs text-slate-400">
-                <div className="mb-1 font-semibold text-slate-200">Excluded Relief Centres</div>
+              <div className="rounded-xl border border-fg-border bg-fg-ivory p-3 text-xs text-fg-warm-grey">
+                <div className="mb-1 font-semibold text-fg-chocolate">Excluded Relief Centres</div>
                 {routeResult.unreachableOpenShelters.map((u) => (
-                  <div key={u.shelterId} className="text-rose-300">
+                  <div key={u.shelterId} className="text-red-700">
                     <strong>{u.shelterName}</strong>: Roads blocked.
                   </div>
                 ))}
                 {excludedShelters.map((s) => (
                   <div key={s.id}>
-                    <strong>{s.name}</strong>:{' '}
+                    <strong className="text-fg-espresso">{s.name}</strong>:{' '}
                     {s.status === 'closed' ? 'Closed' : 'Full — 0 beds free'}
                   </div>
                 ))}
@@ -690,13 +696,13 @@ export function CitizenWorkspace() {
           </div>
 
           <aside className="flex flex-col gap-4 lg:col-span-5">
-            <section className="rounded-xl border border-slate-800 bg-slate-900 p-5 shadow-md">
+            <section className="rounded-xl border border-fg-border bg-fg-ivory p-5 shadow-md">
               <div className="mb-3 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <ShieldAlert className="h-5 w-5 text-amber-400" />
-                  <h2 className="text-base font-bold text-white">Report a Problem</h2>
+                  <ShieldAlert className="h-5 w-5 text-orange-600" />
+                  <h2 className="text-base font-bold text-fg-chocolate">Report a Problem</h2>
                 </div>
-                <span className="rounded bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-amber-300">
+                <span className="rounded bg-orange-100 px-2 py-0.5 text-[11px] font-semibold text-orange-800 ring-1 ring-orange-300">
                   Awaiting Confirmation
                 </span>
               </div>
@@ -713,8 +719,8 @@ export function CitizenWorkspace() {
                     }
                     className={`flex min-h-[42px] w-full items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-bold ring-1 transition ${
                       mapPickMode === 'hazard_location'
-                        ? 'bg-amber-500 text-slate-950 ring-amber-300'
-                        : 'bg-slate-800 text-amber-200 ring-slate-700 hover:bg-slate-700'
+                        ? 'bg-orange-600 text-white ring-orange-700'
+                        : 'bg-fg-beige text-fg-chocolate ring-fg-border hover:bg-fg-chocolate hover:text-fg-ivory'
                     }`}
                   >
                     <LocateFixed className="h-4 w-4" />
@@ -731,8 +737,8 @@ export function CitizenWorkspace() {
                     <div
                       className={`mt-2 rounded-lg px-3 py-2 text-xs ${
                         pickedHazardSnap.matched
-                          ? 'bg-cyan-950/60 text-cyan-100 ring-1 ring-cyan-500/35'
-                          : 'bg-rose-950/60 text-rose-200 ring-1 ring-rose-500/40'
+                          ? 'bg-fg-beige text-fg-chocolate ring-1 ring-fg-caramel'
+                          : 'bg-red-50 text-red-900 ring-1 ring-red-300'
                       }`}
                     >
                       {pickedHazardSnap.matched ? (
@@ -752,7 +758,7 @@ export function CitizenWorkspace() {
 
                 {/* 2. Title */}
                 <div>
-                  <label htmlFor="report-title" className="mb-1 block text-xs font-semibold text-slate-200">
+                  <label htmlFor="report-title" className="mb-1 block text-xs font-semibold text-fg-espresso">
                     What happened? *
                   </label>
                   <input
@@ -762,21 +768,21 @@ export function CitizenWorkspace() {
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     placeholder="e.g., Knee-deep water near Gokul Road"
-                    className="min-h-[40px] w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:border-cyan-500 focus:outline-none"
+                    className="min-h-[40px] w-full rounded-lg border border-fg-border bg-fg-ivory px-3 py-2 text-sm text-fg-chocolate placeholder:text-fg-warm-grey focus:border-fg-coffee focus:outline-none"
                   />
                 </div>
 
                 {/* 3. Category & Severity */}
                 <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                   <div>
-                    <label htmlFor="report-type" className="mb-1 block text-xs font-semibold text-slate-200">
+                    <label htmlFor="report-type" className="mb-1 block text-xs font-semibold text-fg-espresso">
                       Category
                     </label>
                     <select
                       id="report-type"
                       value={hazardType}
                       onChange={(e) => setHazardType(e.target.value as HazardType)}
-                      className="min-h-[40px] w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-2 text-sm text-white focus:border-cyan-500 focus:outline-none"
+                      className="min-h-[40px] w-full rounded-lg border border-fg-border bg-fg-ivory px-2.5 py-2 text-sm text-fg-chocolate focus:border-fg-coffee focus:outline-none"
                     >
                       {HAZARD_TYPES.map((t) => (
                         <option key={t.value} value={t.value}>
@@ -786,14 +792,14 @@ export function CitizenWorkspace() {
                     </select>
                   </div>
                   <div>
-                    <label htmlFor="report-severity" className="mb-1 block text-xs font-semibold text-slate-200">
+                    <label htmlFor="report-severity" className="mb-1 block text-xs font-semibold text-fg-espresso">
                       Severity
                     </label>
                     <select
                       id="report-severity"
                       value={severity}
                       onChange={(e) => setSeverity(e.target.value as HazardSeverity)}
-                      className="min-h-[40px] w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-2 text-sm text-white focus:border-cyan-500 focus:outline-none"
+                      className="min-h-[40px] w-full rounded-lg border border-fg-border bg-fg-ivory px-2.5 py-2 text-sm text-fg-chocolate focus:border-fg-coffee focus:outline-none"
                     >
                       {SEVERITIES.map((s) => (
                         <option key={s.value} value={s.value}>
@@ -806,15 +812,15 @@ export function CitizenWorkspace() {
 
                 {/* 4. Photograph Upload */}
                 <div>
-                  <label htmlFor="report-photo" className="mb-1 block text-xs font-semibold text-slate-200">
+                  <label htmlFor="report-photo" className="mb-1 block text-xs font-semibold text-fg-espresso">
                     Upload Photograph (Optional)
                   </label>
                   {!photoDataUrl ? (
                     <label
                       htmlFor="report-photo"
-                      className="flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-slate-700 bg-slate-950 px-3 py-2 text-xs font-semibold text-slate-300 hover:border-cyan-500 hover:text-white transition"
+                      className="flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-fg-sand bg-fg-cream px-3 py-2 text-xs font-semibold text-fg-espresso hover:border-fg-coffee hover:text-fg-chocolate transition"
                     >
-                      <Camera className="h-4 w-4 text-cyan-400" />
+                      <Camera className="h-4 w-4 text-fg-coffee" />
                       <span>Choose photo from device (JPG, PNG, WebP)</span>
                       <input
                         id="report-photo"
@@ -825,13 +831,13 @@ export function CitizenWorkspace() {
                       />
                     </label>
                   ) : (
-                    <div className="rounded-lg border border-slate-700 bg-slate-950 p-2.5">
+                    <div className="rounded-lg border border-fg-border bg-fg-beige p-2.5">
                       <img
                         src={photoDataUrl}
                         alt={photoName ?? 'Uploaded hazard preview'}
                         className="max-h-36 w-full rounded object-cover"
                       />
-                      <div className="mt-2 flex items-center justify-between text-xs text-slate-300">
+                      <div className="mt-2 flex items-center justify-between text-xs text-fg-espresso">
                         <span className="truncate">{photoName ?? 'Attached photo'}</span>
                         <button
                           type="button"
@@ -839,7 +845,7 @@ export function CitizenWorkspace() {
                             setPhotoDataUrl(undefined);
                             setPhotoName(undefined);
                           }}
-                          className="inline-flex items-center gap-1 font-semibold text-rose-300 hover:text-rose-200"
+                          className="inline-flex items-center gap-1 font-semibold text-red-700 hover:text-red-800"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                           <span>Remove</span>
@@ -848,13 +854,13 @@ export function CitizenWorkspace() {
                     </div>
                   )}
                   {photoError && (
-                    <p className="mt-1 text-xs text-rose-300">{photoError}</p>
+                    <p className="mt-1 text-xs text-red-700">{photoError}</p>
                   )}
                 </div>
 
                 {/* 5. Reporter & Description */}
                 <div>
-                  <label htmlFor="report-name" className="mb-1 block text-xs font-semibold text-slate-200">
+                  <label htmlFor="report-name" className="mb-1 block text-xs font-semibold text-fg-espresso">
                     Your Name (Optional)
                   </label>
                   <input
@@ -863,12 +869,12 @@ export function CitizenWorkspace() {
                     value={reportedBy}
                     onChange={(e) => setReportedBy(e.target.value)}
                     placeholder="e.g., Resident — Vidyanagar"
-                    className="min-h-[40px] w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:border-cyan-500 focus:outline-none"
+                    className="min-h-[40px] w-full rounded-lg border border-fg-border bg-fg-ivory px-3 py-2 text-sm text-fg-chocolate placeholder:text-fg-warm-grey focus:border-fg-coffee focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="report-desc" className="mb-1 block text-xs font-semibold text-slate-200">
+                  <label htmlFor="report-desc" className="mb-1 block text-xs font-semibold text-fg-espresso">
                     Description
                   </label>
                   <textarea
@@ -877,13 +883,13 @@ export function CitizenWorkspace() {
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
                     placeholder="Water depth, fallen wires, vehicles stranded..."
-                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:border-cyan-500 focus:outline-none"
+                    className="w-full rounded-lg border border-fg-border bg-fg-ivory px-3 py-2 text-sm text-fg-chocolate placeholder:text-fg-warm-grey focus:border-fg-coffee focus:outline-none"
                   />
                 </div>
 
                 <button
                   type="submit"
-                  className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-amber-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-amber-500 transition"
+                  className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-fg-coffee px-4 py-2.5 text-sm font-bold text-fg-ivory hover:bg-fg-chocolate transition"
                 >
                   <Send className="h-4 w-4" />
                   <span>Submit Report for Review</span>
@@ -894,14 +900,14 @@ export function CitizenWorkspace() {
                     role="status"
                     className={`flex items-start gap-2 rounded-lg p-3 text-xs ${
                       submitFeedback.ok
-                        ? 'bg-emerald-950/60 text-emerald-100 ring-1 ring-emerald-500/40'
-                        : 'bg-rose-950/60 text-rose-100 ring-1 ring-rose-500/40'
+                        ? 'bg-emerald-50 text-emerald-900 ring-1 ring-emerald-300'
+                        : 'bg-red-50 text-red-900 ring-1 ring-red-300'
                     }`}
                   >
                     {submitFeedback.ok ? (
-                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
                     ) : (
-                      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
+                      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
                     )}
                     <span>{submitFeedback.message}</span>
                   </div>
@@ -910,8 +916,8 @@ export function CitizenWorkspace() {
             </section>
 
             {/* Recent Reports Status */}
-            <section className="rounded-xl border border-slate-800 bg-slate-900 p-4 shadow-md">
-              <h3 className="mb-2.5 text-sm font-bold text-white">
+            <section className="rounded-xl border border-fg-border bg-fg-ivory p-4 shadow-md">
+              <h3 className="mb-2.5 text-sm font-bold text-fg-chocolate">
                 Recent Citizen Reports ({state.hazards.length})
               </h3>
               <div className="max-h-48 space-y-2 overflow-y-auto pr-1 text-xs">
@@ -920,11 +926,11 @@ export function CitizenWorkspace() {
                     key={h.id}
                     type="button"
                     onClick={() => focusMapAt(h.lat, h.lng, 15)}
-                    className="flex w-full items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950 px-3 py-2 text-left hover:border-cyan-500/50"
+                    className="flex w-full items-center justify-between gap-2 rounded-lg border border-fg-border bg-fg-cream px-3 py-2 text-left hover:border-fg-coffee"
                   >
                     <div className="min-w-0">
-                      <div className="truncate font-semibold text-white">{h.title}</div>
-                      <div className="text-[11px] text-slate-400">
+                      <div className="truncate font-semibold text-fg-chocolate">{h.title}</div>
+                      <div className="text-[11px] text-fg-warm-grey">
                         Severity: <span className="uppercase">{h.severity}</span>
                         {h.photoDataUrl ? ' • Photo attached' : ''}
                       </div>
@@ -932,10 +938,10 @@ export function CitizenWorkspace() {
                     <span
                       className={`shrink-0 rounded px-2 py-0.5 text-[10px] font-bold uppercase ${
                         h.status === 'verified'
-                          ? 'bg-rose-500/20 text-rose-300'
+                          ? 'bg-red-100 text-red-800 ring-1 ring-red-300'
                           : h.status === 'pending'
-                            ? 'bg-amber-500/20 text-amber-300'
-                            : 'bg-slate-700 text-slate-300'
+                            ? 'bg-orange-100 text-orange-800 ring-1 ring-orange-300'
+                            : 'bg-stone-200 text-stone-700 ring-1 ring-stone-300'
                       }`}
                     >
                       {h.status === 'verified'
@@ -956,18 +962,18 @@ export function CitizenWorkspace() {
       {citizenTab === 'shelters' && (
         <div className="flex flex-col gap-5">
           {/* Location & Filter Controls */}
-          <section className="rounded-xl border border-slate-800 bg-slate-900 p-4 shadow-md">
+          <section className="rounded-xl border border-fg-border bg-fg-ivory p-4 shadow-md">
             <div className="grid grid-cols-1 gap-3 md:grid-cols-12 md:items-end">
               <div className="md:col-span-4">
                 <div className="mb-1 flex items-center justify-between">
-                  <label htmlFor="shelters-loc-select" className="text-xs font-semibold text-slate-200">
+                  <label htmlFor="shelters-loc-select" className="text-xs font-semibold text-fg-espresso">
                     Your Location (for Distance)
                   </label>
                   <button
                     type="button"
                     disabled={isLocatingUser}
                     onClick={locateUserGps}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-cyan-400 hover:text-cyan-300 disabled:opacity-60"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-fg-coffee hover:text-fg-chocolate disabled:opacity-60"
                   >
                     <LocateFixed className="h-3.5 w-3.5" />
                     <span>{isLocatingUser ? 'Locating...' : 'Use My GPS'}</span>
@@ -977,7 +983,7 @@ export function CitizenWorkspace() {
                   id="shelters-loc-select"
                   value={state.startNodeId}
                   onChange={(e) => setStartNodeId(e.target.value)}
-                  className="min-h-[40px] w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-cyan-500 focus:outline-none"
+                  className="min-h-[40px] w-full rounded-lg border border-fg-border bg-fg-ivory px-3 py-2 text-sm text-fg-chocolate focus:border-fg-coffee focus:outline-none"
                 >
                   {state.roadGraph.nodes.map((node) => (
                     <option key={node.id} value={node.id}>
@@ -988,29 +994,29 @@ export function CitizenWorkspace() {
               </div>
 
               <div className="md:col-span-4">
-                <label htmlFor="shelter-search" className="mb-1 block text-xs font-semibold text-slate-200">
+                <label htmlFor="shelter-search" className="mb-1 block text-xs font-semibold text-fg-espresso">
                   Search Relief Centres
                 </label>
                 <div className="relative">
-                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-warm-grey" />
                   <input
                     id="shelter-search"
                     type="text"
                     value={shelterQuery}
                     onChange={(e) => setShelterQuery(e.target.value)}
                     placeholder="Area or centre name..."
-                    className="min-h-[40px] w-full rounded-lg border border-slate-700 bg-slate-950 py-2 pl-9 pr-3 text-sm text-white placeholder:text-slate-500 focus:border-cyan-500 focus:outline-none"
+                    className="min-h-[40px] w-full rounded-lg border border-fg-border bg-fg-ivory py-2 pl-9 pr-3 text-sm text-fg-chocolate placeholder:text-fg-warm-grey focus:border-fg-coffee focus:outline-none"
                   />
                 </div>
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-2 md:col-span-4">
-                <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-200">
+                <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-fg-espresso">
                   <input
                     type="checkbox"
                     checked={onlyOpenWithBeds}
                     onChange={(e) => setOnlyOpenWithBeds(e.target.checked)}
-                    className="h-4 w-4 rounded border-slate-600 bg-slate-950 text-cyan-500"
+                    className="h-4 w-4 rounded border-fg-border bg-fg-ivory accent-fg-coffee"
                   />
                   <span>Open with free beds only</span>
                 </label>
@@ -1018,7 +1024,7 @@ export function CitizenWorkspace() {
                 <button
                   type="button"
                   onClick={() => openOfflineDirectory('contacts')}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-rose-600/90 px-3 py-2 text-xs font-bold text-white hover:bg-rose-500"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-red-600 px-3 py-2 text-xs font-bold text-white hover:bg-red-700"
                 >
                   <Phone className="h-3.5 w-3.5" />
                   <span>Emergency Contacts</span>
@@ -1030,8 +1036,8 @@ export function CitizenWorkspace() {
               <div
                 className={`mt-3 flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-xs ${
                   locationNotice.isError
-                    ? 'bg-amber-950/60 text-amber-100 ring-1 ring-amber-500/40'
-                    : 'bg-emerald-950/60 text-emerald-100 ring-1 ring-emerald-500/40'
+                    ? 'bg-orange-50 text-orange-900 ring-1 ring-orange-300'
+                    : 'bg-emerald-50 text-emerald-900 ring-1 ring-emerald-300'
                 }`}
               >
                 <span>{locationNotice.text}</span>
@@ -1048,7 +1054,7 @@ export function CitizenWorkspace() {
 
           {/* Shelters Grid */}
           {sheltersWithDistance.length === 0 ? (
-            <div className="rounded-xl border border-slate-800 bg-slate-900 p-8 text-center text-sm text-slate-400">
+            <div className="rounded-xl border border-fg-border bg-fg-ivory p-8 text-center text-sm text-fg-warm-grey">
               No relief centres match your current filters.
             </div>
           ) : (
@@ -1062,15 +1068,15 @@ export function CitizenWorkspace() {
                 return (
                   <article
                     key={s.id}
-                    className="flex flex-col justify-between gap-4 rounded-xl border border-slate-800 bg-slate-900 p-5 shadow-md"
+                    className="flex flex-col justify-between gap-4 rounded-xl border border-fg-border bg-fg-ivory p-5 shadow-md"
                   >
                     <div className="space-y-3">
                       <header className="flex items-start justify-between gap-2">
                         <div>
-                          <h3 className="text-base font-bold text-white">{s.name}</h3>
-                          <p className="text-xs text-slate-400">{s.address}</p>
+                          <h3 className="text-base font-bold text-fg-chocolate">{s.name}</h3>
+                          <p className="text-xs text-fg-warm-grey">{s.address}</p>
                           {distanceMeters !== null && (
-                            <p className="mt-1 text-xs font-semibold text-cyan-300">
+                            <p className="mt-1 text-xs font-semibold text-fg-coffee">
                               ~{(distanceMeters / 1000).toFixed(2)} km away (straight-line)
                             </p>
                           )}
@@ -1078,10 +1084,10 @@ export function CitizenWorkspace() {
                         <span
                           className={`shrink-0 rounded px-2 py-0.5 text-[11px] font-bold uppercase ${
                             isOpenWithBeds && !isFillingFast
-                              ? 'bg-emerald-500/20 text-emerald-300'
+                              ? 'bg-emerald-100 text-emerald-800 ring-1 ring-emerald-300'
                               : isFillingFast || s.status === 'full'
-                                ? 'bg-amber-500/20 text-amber-300'
-                                : 'bg-slate-700 text-slate-300'
+                                ? 'bg-orange-100 text-orange-800 ring-1 ring-orange-300'
+                                : 'bg-stone-200 text-stone-700 ring-1 ring-stone-300'
                           }`}
                         >
                           {isFillingFast
@@ -1094,21 +1100,21 @@ export function CitizenWorkspace() {
                         </span>
                       </header>
 
-                      <div className="rounded-lg border border-slate-800 bg-slate-950 p-3">
+                      <div className="rounded-lg border border-fg-border bg-fg-beige p-3">
                         <div className="mb-1.5 flex items-center justify-between text-xs">
-                          <span className="text-slate-300">Occupancy</span>
-                          <span className="font-bold text-white">
+                          <span className="text-fg-espresso">Occupancy</span>
+                          <span className="font-bold text-fg-chocolate">
                             {s.occupiedBeds} / {s.totalBeds} ({free} beds free)
                           </span>
                         </div>
-                        <div className="h-2 w-full overflow-hidden rounded-full bg-slate-800">
+                        <div className="h-2 w-full overflow-hidden rounded-full bg-fg-sand/60">
                           <div
                             className={`h-full ${
                               pct >= 100
-                                ? 'bg-rose-500'
+                                ? 'bg-red-600'
                                 : pct >= 75
-                                  ? 'bg-amber-400'
-                                  : 'bg-emerald-500'
+                                  ? 'bg-orange-500'
+                                  : 'bg-emerald-600'
                             }`}
                             style={{ width: `${pct}%` }}
                           />
@@ -1116,31 +1122,31 @@ export function CitizenWorkspace() {
                       </div>
 
                       <div className="grid grid-cols-2 gap-2 text-xs">
-                        <div className="rounded-lg border border-slate-800 bg-slate-950 px-2.5 py-2">
-                          <div className="flex items-center gap-1 text-slate-400">
-                            <Package className="h-3.5 w-3.5 text-amber-400" />
+                        <div className="rounded-lg border border-fg-border bg-fg-beige px-2.5 py-2">
+                          <div className="flex items-center gap-1 text-fg-warm-grey">
+                            <Package className="h-3.5 w-3.5 text-orange-600" />
                             <span>Food</span>
                           </div>
-                          <div className="mt-0.5 font-semibold text-white">
+                          <div className="mt-0.5 font-semibold text-fg-chocolate">
                             {s.foodSupplyUnits} ({formatSupply(s.foodStatus)})
                           </div>
                         </div>
-                        <div className="rounded-lg border border-slate-800 bg-slate-950 px-2.5 py-2">
-                          <div className="flex items-center gap-1 text-slate-400">
-                            <HeartPulse className="h-3.5 w-3.5 text-rose-400" />
+                        <div className="rounded-lg border border-fg-border bg-fg-beige px-2.5 py-2">
+                          <div className="flex items-center gap-1 text-fg-warm-grey">
+                            <HeartPulse className="h-3.5 w-3.5 text-red-600" />
                             <span>Medical</span>
                           </div>
-                          <div className="mt-0.5 font-semibold text-white">
+                          <div className="mt-0.5 font-semibold text-fg-chocolate">
                             {s.medicalKits} ({formatSupply(s.medicalStatus)})
                           </div>
                         </div>
                       </div>
 
-                      <p className="text-xs text-slate-300">{s.managerNotes}</p>
-                      <p className="text-xs text-slate-400">{s.contactPhone}</p>
+                      <p className="text-xs text-fg-espresso">{s.managerNotes}</p>
+                      <p className="text-xs text-fg-warm-grey">{s.contactPhone}</p>
                     </div>
 
-                    <footer className="flex flex-wrap gap-2 border-t border-slate-800 pt-3">
+                    <footer className="flex flex-wrap gap-2 border-t border-fg-border pt-3">
                       {isOpenWithBeds && (
                         <button
                           type="button"
@@ -1148,7 +1154,7 @@ export function CitizenWorkspace() {
                             setPreferredShelterId(s.id);
                             setCitizenTab('route');
                           }}
-                          className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-cyan-600 px-3 py-2 text-xs font-bold text-white hover:bg-cyan-500 transition"
+                          className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-fg-coffee px-3 py-2 text-xs font-bold text-fg-ivory hover:bg-fg-chocolate transition"
                         >
                           <Navigation className="h-3.5 w-3.5" />
                           <span>Find Safe Route</span>
@@ -1160,9 +1166,9 @@ export function CitizenWorkspace() {
                           focusMapAt(s.lat, s.lng, 15);
                           setCitizenTab('route');
                         }}
-                        className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-200 ring-1 ring-slate-700 hover:bg-slate-700"
+                        className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-fg-beige px-3 py-2 text-xs font-semibold text-fg-chocolate ring-1 ring-fg-border hover:bg-fg-chocolate hover:text-fg-ivory"
                       >
-                        <MapIcon className="h-3.5 w-3.5 text-cyan-400" />
+                        <MapIcon className="h-3.5 w-3.5" />
                         <span>View on Map</span>
                       </button>
                     </footer>

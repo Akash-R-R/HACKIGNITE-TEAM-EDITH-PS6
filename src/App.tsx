@@ -15,13 +15,13 @@ function FloodGuardShell() {
 
   if (routeDecision.outcome === 'loading') {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-slate-950 px-4 text-slate-100">
-        <div className="flex flex-col items-center gap-3 rounded-2xl border border-slate-800 bg-slate-900 px-8 py-7 text-center shadow-xl">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-cyan-500/15 text-cyan-400 ring-1 ring-cyan-500/40">
+      <div className="flex min-h-screen flex-col items-center justify-center bg-fg-cream px-4 text-fg-espresso">
+        <div className="flex flex-col items-center gap-3 rounded-2xl border border-fg-border bg-fg-ivory px-8 py-7 text-center shadow-xl">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-fg-beige text-fg-coffee ring-1 ring-fg-sand">
             <ShieldAlert className="h-6 w-6" />
           </div>
-          <div className="flex items-center gap-2 text-sm font-semibold text-white">
-            <Loader2 className="h-4 w-4 animate-spin text-cyan-400" />
+          <div className="flex items-center gap-2 text-sm font-semibold text-fg-chocolate">
+            <Loader2 className="h-4 w-4 animate-spin text-fg-coffee" />
             <span>Verifying staff session...</span>
           </div>
         </div>
@@ -54,7 +54,7 @@ function FloodGuardShell() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-950 text-slate-100">
+    <div className="flex min-h-screen flex-col bg-fg-cream text-fg-espresso">
       <Header />
 
       {routeDecision.outcome === 'render_public' ? (

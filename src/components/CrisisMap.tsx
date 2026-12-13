@@ -135,8 +135,8 @@ export function CrisisMap({
     const resizeObserver =
       typeof ResizeObserver !== 'undefined'
         ? new ResizeObserver(() => {
-            map.invalidateSize();
-          })
+          map.invalidateSize();
+        })
         : null;
     if (resizeObserver && containerEl) {
       resizeObserver.observe(containerEl);
@@ -216,10 +216,10 @@ export function CrisisMap({
         })
           .bindPopup(
             `<div class="text-xs space-y-1">
-              <div class="font-bold text-emerald-300">Safe High Ground: ${escapeHtml(sz.name)}</div>
+              <div class="font-bold text-emerald-700">Safe High Ground: ${escapeHtml(sz.name)}</div>
               <div>Elevation: ${sz.elevationMeters}m | Space for ~${sz.capacityPeople} people</div>
-              <div class="text-slate-300">${escapeHtml(sz.description)}</div>
-              <div class="text-[10px] font-bold text-amber-300 uppercase">Simulated Demonstration Data</div>
+              <div class="text-fg-espresso">${escapeHtml(sz.description)}</div>
+              <div class="text-[10px] font-bold text-orange-700 uppercase">Simulated Demonstration Data</div>
             </div>`,
           )
           .addTo(groups.safeZones);
@@ -279,10 +279,10 @@ export function CrisisMap({
 
         line.bindPopup(
           `<div class="text-xs space-y-1">
-            <div class="font-bold text-white">${escapeHtml(edge.name)}</div>
+            <div class="font-bold text-fg-chocolate">${escapeHtml(edge.name)}</div>
             <div>Connects: ${escapeHtml(from.name)} &harr; ${escapeHtml(to.name)}</div>
             <div>Length: ${edge.distanceMeters}m</div>
-            <div class="font-semibold ${edge.isBlocked ? 'text-rose-400' : edge.highestVerifiedSeverity ? 'text-amber-300' : 'text-emerald-300'}">${escapeHtml(statusLabel)}</div>
+            <div class="font-semibold ${edge.isBlocked ? 'text-red-700' : edge.highestVerifiedSeverity ? 'text-orange-700' : 'text-emerald-700'}">${escapeHtml(statusLabel)}</div>
           </div>`,
         );
         line.addTo(groups.roads);
@@ -460,13 +460,13 @@ export function CrisisMap({
       const popupContainer = document.createElement('div');
       popupContainer.className = 'text-xs space-y-1.5 min-w-[220px]';
       popupContainer.innerHTML = `
-        <div class="font-bold text-white">${escapeHtml(hazard.title)}</div>
+        <div class="font-bold text-fg-chocolate">${escapeHtml(hazard.title)}</div>
         <div class="flex gap-1.5 flex-wrap">
-          <span style="background:${color};color:#0f172a;padding:1px 6px;border-radius:4px;font-weight:700;font-size:10px;">${escapeHtml(getHazardStatusLabel(hazard.status))}</span>
-          <span style="background:#1e293b;color:#f8fafc;padding:1px 6px;border-radius:4px;text-transform:uppercase;font-size:10px;">Danger: ${escapeHtml(hazard.severity)}</span>
+          <span style="background:${color};color:#fff;padding:1px 6px;border-radius:4px;font-weight:700;font-size:10px;">${escapeHtml(getHazardStatusLabel(hazard.status))}</span>
+          <span style="background:#E6DCCB;color:#211A16;padding:1px 6px;border-radius:4px;text-transform:uppercase;font-size:10px;">Danger: ${escapeHtml(hazard.severity)}</span>
         </div>
-        <div class="text-slate-300">${escapeHtml(hazard.description)}</div>
-        <div class="text-[11px] text-cyan-300">Affected Road: ${escapeHtml(affectedNames)}</div>
+        <div class="text-fg-espresso">${escapeHtml(hazard.description)}</div>
+        <div class="text-[11px] font-semibold text-fg-coffee">Affected Road: ${escapeHtml(affectedNames)}</div>
       `;
 
       if (state.role === 'admin' && hazard.status === 'pending') {
@@ -476,7 +476,7 @@ export function CrisisMap({
         const verifyBtn = document.createElement('button');
         verifyBtn.textContent = 'Confirm Danger';
         verifyBtn.className =
-          'px-2.5 py-1.5 rounded bg-emerald-600 text-white font-semibold hover:bg-emerald-500';
+          'px-2.5 py-1.5 rounded bg-emerald-600 text-white font-semibold hover:bg-emerald-700';
         verifyBtn.onclick = () => {
           reviewHazardReport(hazard.id, 'verified');
           marker.closePopup();
@@ -485,7 +485,7 @@ export function CrisisMap({
         const rejectBtn = document.createElement('button');
         rejectBtn.textContent = 'Not Confirmed';
         rejectBtn.className =
-          'px-2.5 py-1.5 rounded bg-slate-700 text-slate-200 font-semibold hover:bg-slate-600';
+          'px-2.5 py-1.5 rounded bg-fg-beige text-fg-chocolate font-semibold ring-1 ring-fg-border hover:bg-fg-chocolate hover:text-fg-ivory';
         rejectBtn.onclick = () => {
           reviewHazardReport(hazard.id, 'rejected');
           marker.closePopup();
@@ -519,18 +519,18 @@ export function CrisisMap({
         const popupEl = document.createElement('div');
         popupEl.className = 'text-xs space-y-1.5 min-w-[230px]';
         popupEl.innerHTML = `
-          <div class="font-bold text-white">${escapeHtml(shelter.name)}</div>
-          <div class="text-slate-300">${escapeHtml(shelter.address)}</div>
+          <div class="font-bold text-fg-chocolate">${escapeHtml(shelter.name)}</div>
+          <div class="text-fg-warm-grey">${escapeHtml(shelter.address)}</div>
           <div>Status: <strong class="uppercase">${escapeHtml(shelter.status)}</strong> | Free Beds: <strong>${avail} / ${shelter.totalBeds}</strong></div>
           <div>Food: ${shelter.foodSupplyUnits} units | Medical: ${shelter.medicalKits} kits</div>
-          <div class="text-slate-400">Contact: ${escapeHtml(shelter.contactPhone)}</div>
+          <div class="text-fg-warm-grey">Contact: ${escapeHtml(shelter.contactPhone)}</div>
         `;
 
         if (shelter.status === 'open' && avail > 0) {
           const routeBtn = document.createElement('button');
           routeBtn.textContent = 'Go to This Relief Centre';
           routeBtn.className =
-            'mt-1 w-full rounded bg-cyan-600 px-2.5 py-1.5 font-semibold text-white hover:bg-cyan-500';
+            'mt-1 w-full rounded bg-fg-coffee px-2.5 py-1.5 font-semibold text-fg-ivory hover:bg-fg-chocolate';
           routeBtn.onclick = () => {
             setPreferredShelterId(shelter.id);
             marker.closePopup();
@@ -542,7 +542,7 @@ export function CrisisMap({
           const manageBtn = document.createElement('button');
           manageBtn.textContent = 'Manage This Relief Centre';
           manageBtn.className =
-            'mt-1 w-full rounded bg-slate-700 px-2.5 py-1.5 font-semibold text-white hover:bg-slate-600';
+            'mt-1 w-full rounded bg-fg-beige px-2.5 py-1.5 font-semibold text-fg-chocolate ring-1 ring-fg-border hover:bg-fg-chocolate hover:text-fg-ivory';
           manageBtn.onclick = () => {
             setActiveShelterManagerId(shelter.id);
             marker.closePopup();
@@ -625,13 +625,13 @@ export function CrisisMap({
 
   return (
     <div
-      className={`relative flex ${heightClassName} flex-col overflow-hidden rounded-xl border border-slate-800 bg-slate-900 shadow-lg`}
+      className={`relative flex ${heightClassName} flex-col overflow-hidden rounded-xl border border-fg-border bg-fg-ivory shadow-lg`}
     >
       {/* Map Layer Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-slate-900/95 px-3 py-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-fg-border bg-fg-ivory/95 px-3 py-2">
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="mr-1 inline-flex items-center gap-1 text-xs font-semibold text-slate-300">
-            <Layers className="h-3.5 w-3.5 text-cyan-400" />
+          <span className="mr-1 inline-flex items-center gap-1 text-xs font-semibold text-fg-espresso">
+            <Layers className="h-3.5 w-3.5 text-fg-coffee" />
             Show:
           </span>
           {layerButtons.map(({ key, label }) => {
@@ -642,8 +642,8 @@ export function CrisisMap({
                 type="button"
                 onClick={() => toggleLayer(key)}
                 className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${active
-                  ? 'bg-slate-700 text-white ring-1 ring-slate-500'
-                  : 'bg-slate-950 text-slate-400 ring-1 ring-slate-800 hover:text-slate-200'
+                  ? 'bg-fg-coffee text-fg-ivory ring-1 ring-fg-chocolate'
+                  : 'bg-fg-beige text-fg-espresso ring-1 ring-fg-border hover:bg-fg-sand'
                   }`}
               >
                 {label}
@@ -657,18 +657,18 @@ export function CrisisMap({
             <button
               type="button"
               onClick={handleFitRoute}
-              className="inline-flex items-center gap-1.5 rounded-md bg-cyan-950/70 px-2.5 py-1 text-xs font-semibold text-cyan-200 ring-1 ring-cyan-500/40 hover:bg-cyan-900/70"
+              className="inline-flex items-center gap-1.5 rounded-md bg-fg-coffee px-2.5 py-1 text-xs font-semibold text-fg-ivory ring-1 ring-fg-chocolate hover:bg-fg-chocolate"
             >
-              <Maximize2 className="h-3.5 w-3.5 text-cyan-400" />
+              <Maximize2 className="h-3.5 w-3.5 text-fg-ivory" />
               <span>Fit Route</span>
             </button>
           )}
           <button
             type="button"
             onClick={handleRecenter}
-            className="inline-flex items-center gap-1.5 rounded-md bg-slate-800 px-2.5 py-1 text-xs font-semibold text-slate-100 ring-1 ring-slate-700 hover:bg-slate-700"
+            className="inline-flex items-center gap-1.5 rounded-md bg-fg-beige px-2.5 py-1 text-xs font-semibold text-fg-chocolate ring-1 ring-fg-border hover:bg-fg-chocolate hover:text-fg-ivory"
           >
-            <Compass className="h-3.5 w-3.5 text-cyan-400" />
+            <Compass className="h-3.5 w-3.5" />
             <span>Center Hubballi</span>
           </button>
         </div>
@@ -676,9 +676,9 @@ export function CrisisMap({
 
       {/* Interactive Pick Mode Banner */}
       {mapPickMode !== 'none' && (
-        <div className="flex items-center justify-between gap-2 border-b border-cyan-500/40 bg-cyan-950/90 px-3 py-2 text-xs sm:text-sm text-cyan-100">
+        <div className="flex items-center justify-between gap-2 border-b border-fg-chocolate bg-fg-espresso px-3 py-2 text-xs sm:text-sm text-fg-ivory">
           <span className="inline-flex items-center gap-2 font-semibold">
-            <LocateFixed className="h-4 w-4 shrink-0 text-cyan-300" />
+            <LocateFixed className="h-4 w-4 shrink-0 text-fg-caramel" />
             {mapPickMode === 'route_start'
               ? 'Tap the map near where you are in Hubballi to set your starting location.'
               : 'Tap near the flooded or blocked road on the map (within 250m of a road line).'}
@@ -686,7 +686,7 @@ export function CrisisMap({
           <button
             type="button"
             onClick={() => setMapPickMode('none')}
-            className="shrink-0 rounded-md bg-cyan-800 px-2.5 py-1 text-xs font-bold text-white hover:bg-cyan-700"
+            className="shrink-0 rounded-md bg-fg-coffee px-2.5 py-1 text-xs font-bold text-fg-ivory hover:bg-fg-chocolate"
           >
             Cancel
           </button>
@@ -694,12 +694,12 @@ export function CrisisMap({
       )}
 
       {snapBanner && (
-        <div className="flex items-center justify-between border-b border-emerald-500/30 bg-emerald-950/80 px-3 py-1.5 text-xs sm:text-sm text-emerald-100">
+        <div className="flex items-center justify-between border-b border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs sm:text-sm text-emerald-900">
           <span>{snapBanner}</span>
           <button
             type="button"
             onClick={() => setSnapBanner(null)}
-            className="font-semibold text-emerald-300 hover:text-white"
+            className="font-semibold text-emerald-700 hover:text-emerald-950"
           >
             OK
           </button>
@@ -711,38 +711,38 @@ export function CrisisMap({
         <div ref={mapContainerRef} className="h-full w-full" />
 
         {(isOfflineEffective || tileError) && (
-          <div className="pointer-events-none absolute right-3 top-3 z-[500] max-w-xs rounded-lg border border-slate-700 bg-slate-950/92 px-3 py-2 text-xs text-slate-200 shadow-lg">
-            <div className="flex items-center gap-1.5 font-bold text-amber-300">
+          <div className="pointer-events-none absolute right-3 top-3 z-[500] max-w-xs rounded-lg border border-fg-border bg-fg-ivory/95 px-3 py-2 text-xs text-fg-espresso shadow-lg">
+            <div className="flex items-center gap-1.5 font-bold text-orange-700">
               <MapPinOff className="h-4 w-4 shrink-0" />
               <span>Street Map Background Offline</span>
             </div>
-            <p className="mt-0.5 text-slate-300">
+            <p className="mt-0.5 text-fg-warm-grey">
               Showing saved Hubballi roads, relief centres, safe zones, dangers, and safe routes.
             </p>
           </div>
         )}
 
         {/* Map Legend */}
-        <div className="pointer-events-none absolute bottom-3 left-3 z-[500] rounded-lg border border-slate-700/80 bg-slate-950/90 px-3 py-2 text-[11px] sm:text-xs text-slate-200 shadow-lg">
-          <div className="mb-1 font-bold text-slate-300">Map Guide</div>
+        <div className="pointer-events-none absolute bottom-3 left-3 z-[500] rounded-lg border border-fg-border bg-fg-ivory/95 px-3 py-2 text-[11px] sm:text-xs text-fg-espresso shadow-lg">
+          <div className="mb-1 font-bold text-fg-chocolate">Map Guide</div>
           <div className="grid grid-cols-2 gap-x-3 gap-y-1">
             <span className="flex items-center gap-1.5">
-              <span className="inline-block h-1.5 w-4 bg-cyan-400" /> Hazard-Aware Route
+              <span className="inline-block h-1.5 w-4 bg-cyan-500" /> Hazard-Aware Route
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="inline-block h-1 w-4 border-t-2 border-dashed border-indigo-400" /> Alternative Route
+              <span className="inline-block h-1 w-4 border-t-2 border-dashed border-indigo-500" /> Alternative Route
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="inline-block h-2.5 w-2.5 rounded-sm bg-rose-600/40 ring-1 ring-rose-500" /> Confirmed Flood Zone
+              <span className="inline-block h-2.5 w-2.5 rounded-sm bg-red-600/35 ring-1 ring-red-600" /> Confirmed Flood Zone
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="inline-block h-1 w-4 border-t-2 border-dashed border-rose-500" /> Route Blocked / Hazard
+              <span className="inline-block h-1 w-4 border-t-2 border-dashed border-red-600" /> Route Blocked / Hazard
             </span>
             <span className="flex items-center gap-1.5">
               <span className="inline-block h-2.5 w-2.5 rounded bg-emerald-600" /> Open Relief Centre
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="inline-block h-2.5 w-2.5 rounded-full bg-yellow-400" /> Awaiting Review
+              <span className="inline-block h-2.5 w-2.5 rounded-full bg-amber-500" /> Awaiting Review
             </span>
           </div>
         </div>
