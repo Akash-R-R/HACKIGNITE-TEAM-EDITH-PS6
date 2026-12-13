@@ -1,402 +1,371 @@
-# 🌊 FloodGuard
-### Disaster Relief Shelter Coordination & Flood-Safe Route Navigator
+# 🌊 FLOODGUARD — Smart Flood Management & Emergency Response System
 
-<p align="center">
-  <b>HackIgnite 1.0 | Problem Statement PS06</b><br>
-  <b>Team EDITH | JCET, Hubballi</b>
-</p>
+**A technology-driven platform for flood reporting, hazard monitoring, safe route navigation and relief centre management.**
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Hackathon-HackIgnite%201.0-blue?style=for-the-badge" />
-  <img src="https://img.shields.io/badge/Team-EDITH-purple?style=for-the-badge" />
-  <img src="https://img.shields.io/badge/Status-Development-orange?style=for-the-badge" />
-</p>
+FLOODGUARD is a web-based flood management and emergency response application designed to support citizens, emergency control teams and relief centre administrators during flood-related emergencies.
+
+The platform brings together real-time flood information, hazard reporting, route planning, shelter availability and emergency resource management through a unified interface.
 
 ---
 
-## 🌍 Overview
+## 📌 Project Overview
 
-**FloodGuard** (Hubballi SafeRoute) is a disaster-response and flood evacuation assistance platform developed for HackIgnite 1.0 – Problem Statement PS06.
+During floods and other natural disasters, access to accurate information, safe transportation routes and available relief facilities is essential.
 
-During floods and other emergencies, people often struggle to identify safe roads, locate nearby relief shelters and determine whether those shelters have sufficient resources and accommodation.
+FLOODGUARD aims to bridge the gap between citizens and emergency response teams by providing a centralized digital platform.
 
-Conventional navigation systems may recommend routes through flooded roads, blocked bridges or other dangerous areas without considering emergency conditions.
+The application consists of three operational modules:
 
-FloodGuard addresses this challenge through an integrated platform that combines interactive mapping, hazard reporting, intelligent route calculation and relief shelter coordination.
-
-Our mission is to help citizens make informed evacuation decisions and improve emergency resource coordination.
-
-## 🚨 Problem Statement
-
-**PS06 – Disaster Relief Shelter Coordination & Flood-Safe Route Navigator**
-
-Develop a disaster-response platform that aggregates verified road-hazard reports, dynamically calculates safer evacuation routes to available relief shelters, tracks shelter resources and provides access to critical emergency information even during low-connectivity situations.
-
-## 💡 Our Solution
-
-FloodGuard provides a unified platform connecting citizens, administrators and shelter managers.
-
-The system aims to:
-
-- Identify and visualize dangerous road conditions.
-- Collect citizen-submitted hazard reports.
-- Verify reported hazards before incorporating them into routing decisions.
-- Calculate evacuation routes while avoiding confirmed hazards.
-- Identify suitable open shelters with available capacity.
-- Monitor shelter resources and availability.
-- Preserve essential emergency information for offline access.
+1. **Public Portal** – For citizens to report hazards, find safe routes and locate nearby relief centres.
+2. **Emergency Control Dashboard** – For emergency authorities to verify reports, monitor hazards and manage road closures.
+3. **Relief Centre Dashboard** – For relief centre staff to manage occupancy, supplies and centre availability.
 
 ---
 
 ## ✨ Key Features
 
-### 1. 🗺️ Interactive Crisis Map
+### 1. Public Portal
 
-- Interactive map powered by Leaflet.
-- Visualization of relief shelters and safe zones.
-- Location-based road hazard information.
-- Severity-based hazard representation.
-- Map-based emergency assistance.
+Designed for citizens who need emergency information and assistance.
 
-### 2. ⚠️ Citizen Hazard Reporting
+- Find safe routes to relief centres.
+- Interactive flood and hazard map.
+- Report flood-related problems.
+- Submit hazard reports with descriptions and photographs.
+- View nearby relief centres.
+- Check shelter availability.
+- View bed occupancy, food supplies and medical resource availability.
+- Access emergency information.
 
-- Citizens can report dangerous road conditions.
-- Reports include hazard category, severity and geographical location.
-- Newly submitted reports enter a pending verification state.
-- Administrators can review and verify submitted reports.
-- Only verified reports should influence active routing decisions.
+### 2. Emergency Control Dashboard
 
-Supported hazard scenarios include:
+A centralized monitoring interface for authorized emergency control personnel.
 
-- Waterlogged roads.
-- Flooded streets.
-- Blocked bridges.
-- Downed power lines.
+- Overview of emergency information.
+- View submitted public hazard reports.
+- Verify or reject reported hazards.
+- Review report severity and descriptions.
+- View confirmed hazards on an interactive map.
+- Manage manual road closures.
+- Monitor reported flood situations.
+- Manage emergency information.
 
-### 3. 🛣️ Intelligent Evacuation Routing
+### 3. Relief Centre Dashboard
 
-- Graph-based shortest-path calculation.
-- Dijkstra / A* routing approach.
-- Dynamic route costs based on hazard information.
-- Pedestrian and vehicle routing scenarios.
-- Identification of suitable relief shelters.
-- Alternative route support through the routing integration.
-- Turn-by-turn route instructions.
+A dedicated workspace for authorized relief centre personnel.
 
-The routing system is designed to prioritize safer evacuation routes rather than simply choosing the shortest geographical distance.
+- View assigned relief centre information.
+- Monitor total bed capacity.
+- Update occupied bed count.
+- Manage food supply information.
+- Manage medical supply information.
+- Update centre availability.
+- Maintain private staff shift notes.
+- View centre operational information.
 
-### 4. 🏥 Relief Shelter Management
+### 4. Interactive Flood Map
 
-- Display available relief shelters.
-- Maintain shelter information and locations.
-- Track available beds and occupancy.
-- Monitor essential supplies such as food and medical resources.
-- Provide citizens with shelter availability information.
+FLOODGUARD integrates interactive mapping using Leaflet.
 
-### 5. 👥 Role-Based Interfaces
+Features include:
 
-| User | Responsibilities |
+- Interactive geographical map.
+- Relief centre markers.
+- Flood hazard visualization.
+- Confirmed hazard information.
+- Road closure visualization.
+- Map-based location selection.
+- Route visualization.
+
+### 5. Safe Route Calculation
+
+The application incorporates route calculation and hazard avoidance.
+
+- Route calculation using OpenRouteService (ORS).
+- Hazard-aware route selection.
+- Alternative route visualization.
+- Turn-by-turn route directions.
+- Road closure awareness.
+- Offline route calculation using a local graph and Dijkstra's algorithm.
+- Route validation against known hazards.
+
+### 6. Role-Based Authentication
+
+Supabase Authentication is used for staff access.
+
+The application supports two staff roles:
+
+| Role | Permissions |
 |---|---|
-| Citizen | View hazards, report emergencies and find evacuation routes. |
-| Administrator | Verify hazards and manage emergency information and shelters. |
-| Shelter Manager | Update shelter capacity and resource availability. |
+| Emergency Control | Hazard verification, road closure management and emergency monitoring |
+| Relief Staff | Assigned centre management and private centre information |
 
-### 6. 📡 Offline Emergency Information
+Public users can access the Public Portal without staff authentication.
 
-FloodGuard aims to preserve essential emergency information during network interruptions.
-
-- Local storage of critical shelter information.
-- Cached emergency contacts.
-- Access to previously stored geographical information.
-- Offline access to essential data.
-
-*Note: Offline vector data and raster map tiles are separate. OpenStreetMap tiles require connectivity unless separately cached.*
-
----
-
-## 🧠 Routing Algorithm
-
-FloodGuard uses graph-based routing to calculate suitable evacuation paths.
-
-The geographical network is represented using:
-
-- **Nodes:** Road intersections and geographical points.
-- **Edges:** Connections between road-network nodes.
-- **Weights:** Travel distance and additional hazard-related costs.
-
-### Routing Workflow
-
-1. Obtain the citizen's geographical location.
-2. Identify the nearest suitable road-network point.
-3. Identify eligible relief shelters.
-4. Evaluate road connectivity and verified hazards.
-5. Calculate candidate evacuation routes.
-6. Compare route costs and shelter availability.
-7. Recommend an eligible evacuation route.
-8. Return `no_safe_route` when no valid route is available.
-
-### Hazard-Aware Route Optimization
-
-The routing system is designed to account for:
-
-- Flood severity.
-- Blocked road segments.
-- Dangerous road conditions.
-- Shelter availability.
-- Shelter operating status.
-
-Confirmed blocked or high-severity hazards should prevent unsafe routes from being recommended.
-
----
-
-## 🏗️ System Architecture
-
-FloodGuard follows a modular application architecture.
-
-### Major Modules
-
-| Module | Responsibility |
-|---|---|
-| Frontend | User interfaces and application interaction |
-| Map Engine | Geographical visualization |
-| Graph Engine | Road-network representation |
-| Routing Engine | Shortest-path computation |
-| Hazard Management | Hazard reporting and verification |
-| Shelter Management | Shelter availability and resources |
-| Backend Proxy | Server-side routing API communication |
-| Local Storage | Persistence of essential information |
-
-### Application Workflow
-
-```mermaid
-flowchart TD
-    A[User Opens FloodGuard] --> B[Interactive Crisis Map]
-    B --> C{User Role}
-    C -->|Citizen| D[View Hazards and Report]
-    C -->|Administrator| E[Verify Reports and Manage Shelters]
-    C -->|Shelter Manager| F[Update Shelter Resources]
-    D --> G[Verified Hazard Information]
-    E --> G
-    F --> H[Shelter Availability]
-    G --> I[Routing Engine]
-    H --> I
-    I --> J[Calculate Safe Evacuation Route]
-    J --> K{Valid Route Available?}
-    K -->|Yes| L[Display Recommended Route]
-    K -->|No| M[Display No Safe Route]
-```
+Staff access is protected through role-based authorization and database Row Level Security (RLS).
 
 ---
 
 ## 🛠️ Technology Stack
 
-| Technology | Usage |
+| Technology | Purpose |
 |---|---|
-| React 19 | Frontend application |
-| Vite | Development and build environment |
-| TypeScript | Type-safe development |
-| Tailwind CSS 4 | UI styling |
-| Leaflet | Interactive mapping |
-| OpenStreetMap | Map data and visualization |
-| OpenRouteService | External road-routing integration |
-| Dijkstra / A* | Graph-based route calculation |
-| Browser LocalStorage | Local data persistence |
-| Node.js | Backend proxy runtime |
-| Vitest | Automated testing |
-| Lucide React | Interface icons |
+| React 19 | Frontend development |
+| TypeScript | Type-safe application development |
+| Vite | Development server and build tool |
+| Tailwind CSS | Styling and responsive UI |
+| Supabase | Authentication and database backend |
+| PostgreSQL | Relational database |
+| Leaflet | Interactive maps |
+| OpenStreetMap | Map tiles |
+| OpenRouteService | Route calculation |
+| Node.js | Backend proxy services |
+| Dijkstra's Algorithm | Offline route calculation |
 
 ---
 
-## 🌐 OpenRouteService Integration
+## 🏗️ Project Architecture
 
-FloodGuard includes an OpenRouteService integration through a server-side proxy.
+```text
+FLOODGUARD/
+│
+├── public/
+│
+├── server/
+│   └── orsProxy.mjs
+│
+├── src/
+│   ├── components/
+│   │   ├── LandingPage.tsx
+│   │   ├── CitizenWorkspace.tsx
+│   │   ├── ControlRoomWorkspace.tsx
+│   │   ├── ReliefCentreWorkspace.tsx
+│   │   ├── CrisisMap.tsx
+│   │   ├── StaffLoginPage.tsx
+│   │   └── AccessDeniedPage.tsx
+│   │
+│   ├── context/
+│   │   ├── AuthContext.tsx
+│   │   └── FloodGuardContext.tsx
+│   │
+│   ├── engine/
+│   │   ├── dijkstra.ts
+│   │   ├── graphEngine.ts
+│   │   ├── hazardAvoidance.ts
+│   │   └── routeValidator.ts
+│   │
+│   ├── lib/
+│   │   └── supabaseClient.ts
+│   │
+│   ├── services/
+│   │   ├── authService.ts
+│   │   ├── supabaseDataService.ts
+│   │   └── orsRoutingService.ts
+│   │
+│   ├── storage/
+│   │   └── localStore.ts
+│   │
+│   ├── types/
+│   │
+│   └── utils/
+│
+├── supabase/
+│   └── migrations/
+│
+├── .env.example
+├── package.json
+├── tsconfig.json
+├── vite.config.ts
+└── README.md
+```
 
-The proxy is designed to communicate with the routing service without exposing API credentials in frontend code.
-
-### Integration Components
-
-- Backend proxy server.
-- GeoJSON route handling.
-- Alternative route support.
-- Turn-by-turn navigation instructions.
-- Loading and error handling.
-- Server-side API credential management.
-
-### API Security
-
-- API credentials must be stored in server-side environment variables.
-- Never expose API keys in frontend source code.
-- Never commit `.env` files.
-- Use `.env.example` as the configuration reference.
+*Note: This is an overview of the main project structure; individual filenames may vary as development progresses.*
 
 ---
 
-## 📍 Dataset & Simulation
-
-The project uses a simulated geographical and emergency dataset for demonstration and testing.
-
-The current documented simulation scope includes:
-
-- A custom Hubballi road network.
-- Five sample relief shelters.
-- Preset flood and road-blockage scenarios.
-- Simulated shelter capacity and supply information.
-
-### Sample Relief Shelters
-
-1. BVB Indoor Stadium
-2. KIMS Relief Camp
-3. Keshwapur Community Hall
-4. Old Hubballi Government School
-5. Navanagar APMC Hall
-
-*These are demonstration data points, not a live verified list of operational emergency shelters.*
-
----
-
-## ⚙️ Installation & Setup
+## ⚙️ Installation and Setup
 
 ### Prerequisites
 
-Install the following before running FloodGuard:
+Install the following:
 
-- Node.js
+- Node.js (LTS recommended)
 - npm
 - Git
-- Visual Studio Code (recommended)
+- Supabase account
+- OpenRouteService API key
 
-### Step 1: Clone the Repository
-
-```bash
-git clone https://github.com/Akash-R-R/HACKIGNITE-TEAM-EDITH-PS6.git
-```
-
-### Step 2: Navigate to the Project
+### Step 1: Clone the repository
 
 ```bash
-cd HACKIGNITE-TEAM-EDITH-PS6
+git clone YOUR_GITHUB_REPOSITORY_URL
 ```
 
-### Step 3: Install Dependencies
+Navigate into the project:
+
+```bash
+cd FloodGuard
+```
+
+### Step 2: Install dependencies
 
 ```bash
 npm install
 ```
 
-### Step 4: Configure Environment Variables
+### Step 3: Configure environment variables
 
-Refer to `.env.example` and configure the required server-side environment variables.
+Create a `.env` file in the root directory.
 
-Keep your actual API credentials in a local `.env` file.
+Add:
 
-Never upload API secrets to GitHub.
+```env
+VITE_SUPABASE_URL=your_supabase_project_url
+VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
 
-### Step 5: Start the Backend Proxy
-
-Open a terminal and execute:
-
-```bash
-npm run dev:proxy
+ORS_API_KEY=your_openrouteservice_api_key
+ORS_PROXY_PORT=3001
 ```
 
-### Step 6: Start the Frontend
+**Important:** Never upload your `.env` file or expose private API keys in GitHub.
 
-Open another terminal in the project directory:
+### Step 4: Start the development server
 
 ```bash
 npm run dev
 ```
 
-### Step 7: Open the Application
-
-Open the local development URL displayed by Vite in your browser.
-
----
-
-## 🧪 Testing
-
-FloodGuard uses Vitest for automated testing.
-
-Run the test suite:
+To access the application from another device on the same Wi-Fi:
 
 ```bash
-npm test
+npm run dev -- --host 0.0.0.0
 ```
 
-Run the production build:
+### Step 5: Build the application
 
 ```bash
 npm run build
 ```
 
-Run TypeScript type checking:
+---
 
-```bash
-npm run typecheck
-```
+## 🔐 Security
 
-### Important Testing Scenarios
+FLOODGUARD uses role-based authentication and access control.
 
-- Hazard submission and verification.
-- Route calculation.
-- Hazard-aware route selection.
-- Shelter availability.
-- No-safe-route scenarios.
-- Local data persistence.
-- API proxy communication.
-- Routing failure handling.
-- Offline data accessibility.
+Security considerations include:
+
+- Supabase Authentication for staff login.
+- Role-based dashboard access.
+- Row Level Security for database protection.
+- Separate permissions for Emergency Control and Relief Centre staff.
+- Protected private relief centre information.
+- Public and staff workspace separation.
+- Environment variables for sensitive configuration.
+- No service-role credentials in frontend code.
 
 ---
 
-## 🚀 Future Enhancements
+## 📱 Responsive Design
 
-- Real-time flood information integration.
-- Advanced hazard polygon avoidance.
-- Improved evacuation route optimization.
-- Live shelter occupancy synchronization.
-- SOS emergency assistance.
-- Volunteer coordination and dispatch.
-- Improved offline map support.
-- Emergency notifications.
-- Production deployment and real-world validation.
+The application is designed to support:
 
----
+- Desktop computers.
+- Laptops.
+- Tablets.
+- Mobile browsers.
 
-## 🔒 Safety & Reliability
-
-FloodGuard is designed as an emergency assistance prototype.
-
-- Unverified reports must not be treated as confirmed hazards.
-- Shelter availability should be updated and validated.
-- Unsafe routes should not be recommended.
-- API failures should be handled gracefully.
-- Offline data should be clearly distinguished from live information.
-
-**FloodGuard is a demonstration platform and does not replace official emergency services or verified government evacuation instructions.**
+The responsive interface makes emergency information accessible across different devices.
 
 ---
 
-## 👨‍💻 Team
+## 🔄 Offline Support
 
-### Team EDITH
+FLOODGUARD incorporates local storage and offline fallback mechanisms.
 
-**Hackathon:** HackIgnite 1.0  
-**Problem Statement:** PS06  
-**Institution:** JCET, Hubballi  
-**Project:** FloodGuard
+Current offline-oriented functionality includes:
 
----
+- Local application state persistence.
+- Cached emergency directory information.
+- Local road graph.
+- Dijkstra-based fallback route calculation.
 
-## 📂 Repository
-
-**GitHub:**  
-https://github.com/Akash-R-R/HACKIGNITE-TEAM-EDITH-PS6
+Some features requiring Supabase or external APIs require an active internet connection.
 
 ---
 
-## ❤️ Our Vision
+## 🚧 Current Development Status
 
-> "When every second matters, finding a safer path can make all the difference."
+| Module | Status |
+|---|---|
+| Public Portal | Implemented |
+| Emergency Control Dashboard | Implemented |
+| Relief Centre Dashboard | Implemented |
+| Staff Authentication | Implemented |
+| Role-Based Access | Implemented in application |
+| Interactive Flood Map | Implemented |
+| Hazard Reporting | Implemented |
+| Hazard Verification | Implemented |
+| Route Calculation | Implemented |
+| Hazard Avoidance | Implemented |
+| Relief Centre Management | Implemented |
+| Offline Fallback | Implemented |
+| Volunteer Network | Planned |
+| Volunteer Registration | Planned |
+| Volunteer Task Assignment | Planned |
+| Volunteer Coordination Map | Planned |
 
-**FloodGuard – Smarter Evacuation. Safer Communities.**
+*Note: Actual live database availability depends on the Supabase migration and configuration status.*
+
+---
+
+## 🔮 Future Enhancements
+
+The following features are planned for future development:
+
+### Volunteer Network
+
+- Volunteer registration and authentication.
+- Volunteer skill and availability management.
+- Emergency Control volunteer verification.
+- Nearby volunteer discovery.
+- Volunteer task assignment.
+- Volunteer activity monitoring.
+- Volunteer coordination map.
+
+### Additional Improvements
+
+- Real-time emergency notifications.
+- Improved disaster analytics.
+- Enhanced mobile experience.
+- Advanced hazard prediction.
+- Expanded offline capabilities.
+- Improved emergency resource coordination.
+
+---
+
+## 🎯 Project Objective
+
+FLOODGUARD aims to improve disaster preparedness and emergency response by connecting citizens, emergency authorities and relief centres through a unified digital platform.
+
+The ultimate objective is to make emergency information more accessible, improve coordination and support safer decision-making during flood emergencies.
+
+---
+
+## 👥 Contributors
+
+Developed as a collaborative project.
+
+By: Team: Edith - Akash R, Chinmayi S, Pavitra D Naik
+
+---
+
+## 📄 License
+
+This project is developed for educational and hackathon purposes.
+
+Add an appropriate open-source license if you intend to distribute the source code publicly.
+
+---
+
+**FLOODGUARD — Smarter Coordination. Safer Communities. Stronger Response.** 🌊
